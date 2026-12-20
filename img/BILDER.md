@@ -7,6 +7,7 @@ Sobald ein Bild mit dem richtigen **Dateinamen** im richtigen **Ordner** liegt, 
 
 - `img/training/oberkoerper.jpg`, `unterkoerper.jpg`, `training.jpg`
 - App-Icon (`icons/`, aus `app-icon.png` in allen Größen erzeugt)
+- Alle 15 Themenbilder für Rezepte (`img/themes/`)
 
 ## Einheitlicher Stil
 
@@ -21,7 +22,7 @@ Baustein für jeden Prompt:
 
 ---
 
-## Themenbilder für Rezepte → Ordner `img/themes/`
+## Themenbilder für Rezepte → Ordner `img/themes/` (✅ vollständig)
 
 Statt ein Bild pro Rezept gibt es **15 Themenbilder**. Jedes Rezept (auch neue und deine eigenen)
 bekommt automatisch das passende Bild über seine Hauptzutat.

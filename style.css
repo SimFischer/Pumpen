@@ -440,3 +440,9 @@ textarea { width: 100%; font: inherit; font-size: 16px; color: var(--text); back
 .re-pfields em { font-style: normal; color: var(--muted); font-size: 13px; }
 .warn-text { color: #ffc670; }
 .video-btn { background: #ff3b30; border-color: #ff3b30; color: #fff; font-weight: 700; margin-bottom: 10px; }
+
+/* Festes Frühstück */
+.bf-fix { margin: 4px 0 8px; }
+.bf-fix-main { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px; border-radius: 14px; border: 1px solid rgba(200,244,66,.25);
+  background: rgba(200,244,66,.06); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bf-fix-main > span { display: flex; flex-direction: column; }

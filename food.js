@@ -155,6 +155,10 @@ const RECIPES = [
     ing: [['apfel', 150], ['mandeln', 25]],
     steps: ['Apfel in Spalten schneiden und mit den Mandeln essen.'] },
 
+  { id: 'powerbowl', name: 'Quark-Power-Bowl', emoji: '💪', type: 'fruehstueck', min: 3,
+    ing: [['magerquark', 500], ['beeren', 150], ['haferflocken', 60], ['mandeln', 20]],
+    steps: ['Beeren 1–2 Minuten in der Mikrowelle erwärmen (oder am Vorabend in den Kühlschrank zum Auftauen stellen).', 'Quark mit einem Schuss Wasser oder Milch cremig rühren.', 'Haferflocken, warme Beeren und gehackte Mandeln darübergeben. Wer es süßer mag: 1 TL Honig.', 'Tipp: Abends vorbereiten und morgens direkt aus dem Kühlschrank nehmen.'] },
+
   // ---------- Erweiterung: Frühstück ----------
   { id: 'pancakes', name: 'Protein-Pancakes mit Beeren', emoji: '🥞', type: 'fruehstueck', min: 15,
     ing: [['haferflocken', 60], ['eier', 120], ['magerquark', 150], ['banane', 120], ['beeren', 100], ['oel', 5]],
@@ -311,7 +315,7 @@ const THEMES = {
 };
 const THEME_OF = {
   haferbrei: 'porridge oats schokooats apfelporridge joghurtmuesli',
-  quark: 'quarkbowl skyrbowl skyrbeeren erdnussquark joghurtbeeren schokoquark',
+  quark: 'powerbowl quarkbowl skyrbowl skyrbeeren erdnussquark joghurtbeeren schokoquark',
   pancakes: 'pancakes',
   eier: 'ruehrei fetaomelett omelett eiersnack',
   brot: 'huettenbrot quarkbrot toastei broetchenfrueh avocadobrot eiersalat hummusbrot kaesetoast thunfischbroetchen huettensnack reiswaffelsnack erdnusstoast',
@@ -361,7 +365,8 @@ function F() {
   if (!S.food) S.food = {};
   const f = S.food;
   f.profile ??= { sex: 'm', age: null, height: null, weight: null, pal: 1.55, goal: 'bulk' };
-  f.rhythm ??= { bf: true, lunch: 'klein', snack: true }; // mittags Kleinigkeit, abends warm
+  f.rhythm ??= { bf: 'fix', lunch: 'klein', snack: true }; // festes Frühstück, mittags Kleinigkeit, abends warm
+  f.rhythm.bfId ??= 'powerbowl';
   f.store ??= 'rewe';
   f.days ??= 3;
   f.plan ??= null;
@@ -408,8 +413,9 @@ function rng(seed) {
 // Portionsgrößen in ¼-Schritten: Frühstück/Kleinigkeit und warmes Essen getrennt, Snacks fix.
 function scaleDay(meals, T) {
   const k = m => recipeMacros(R(m.id)).k;
-  const light = m => m.type === 'fruehstueck' || m.type === 'klein';
-  const snackK = meals.filter(m => m.type === 'snack').reduce((s, m) => s + k(m), 0);
+  const fixed = m => m.type === 'snack' || m.fixed;
+  const light = m => !m.fixed && (m.type === 'fruehstueck' || m.type === 'klein');
+  const snackK = meals.filter(fixed).reduce((s, m) => s + k(m), 0);
   const lightK = meals.filter(light).reduce((s, m) => s + k(m), 0);
   const mainK = meals.filter(m => m.type === 'haupt').reduce((s, m) => s + k(m), 0);
   const steps = [];
@@ -421,13 +427,14 @@ function scaleDay(meals, T) {
     const d = Math.abs(diff) * (diff > 0 ? 1.2 : 1) + (fl + fm) * 5; // lieber leicht drunter, lieber kleinere Portionen
     if (d < bestD) { bestD = d; best = [fl, fm]; }
   }
-  meals.forEach(m => { m.f = m.type === 'snack' ? 1 : light(m) ? best[0] : best[1]; });
+  meals.forEach(m => { m.f = fixed(m) ? 1 : light(m) ? best[0] : best[1]; });
 }
 const dayMacros = meals => meals.reduce((s, m) => { const x = recipeMacros(R(m.id), m.f); s.k += x.k; s.p += x.p; s.c += x.c; s.f += x.f; return s; }, { k: 0, p: 0, c: 0, f: 0 });
 
 function daySlots() {
   const r = F().rhythm, slots = [];
-  if (r.bf) slots.push(['Frühstück', 'fruehstueck']);
+  if (r.bf === 'fix' && R(r.bfId)) slots.push(['Frühstück', 'fruehstueck', r.bfId]);
+  else if (r.bf) slots.push(['Frühstück', 'fruehstueck']);
   slots.push(['Mittag', r.lunch === 'warm' ? 'haupt' : 'klein']);
   slots.push(['Abend', 'haupt']);
   if (r.snack) slots.push(['Snack', 'snack']);
@@ -440,8 +447,10 @@ function genPlan(days, seed) {
   const pantry = {}, history = [], out = [];
   const now = new Date();
   for (let d = 0; d < days; d++) {
-    const ids = [];
+    const ids = [], cur = { k: 0, p: 0 };
     const pick = (type, protein = false) => {
+      // Eiweißdichte, die der Rest des Tages noch braucht – verhindert 250 g Eiweiß und zu wenig Kohlenhydrate
+      const need = Math.max(0.03, (T.p - cur.p) / Math.max(400, T.kcal - cur.k));
       let best = null, bestS = -Infinity;
       for (const r of ALL().filter(x => fits(x, type) && !ids.includes(x.id))) {
         let s = rnd() * 1.2 + (r.own ? 0.4 : 0); // eigene Rezepte etwas häufiger
@@ -449,17 +458,22 @@ function genPlan(days, seed) {
         else if (history.at(-2)?.includes(r.id)) s -= 1.2;
         s -= 0.9 * history.flat().filter(x => x === r.id).length; // Abwechslung über den ganzen Plan
         for (const [id, g] of r.ing) if (!ING[id].keep && pantry[id] > 0) s += Math.min(1, pantry[id] / g) * 1.3;
-        if (protein) { const m = recipeMacros(r); s += m.p / m.k * 20; }
+        const mr = recipeMacros(r);
+        if (protein) s += mr.p / mr.k * 20;
+        else s -= Math.abs(mr.p / mr.k - need) * 45;
         if (s > bestS) { bestS = s; best = r; }
       }
       ids.push(best.id);
+      const bm = recipeMacros(best); cur.k += bm.k; cur.p += bm.p;
       return best.id;
     };
-    const meals = daySlots().map(([slot, type]) => ({ slot, type, id: pick(type) }));
+    const slots = daySlots();
+    for (const [, , fixId] of slots) if (fixId) { const fm = recipeMacros(R(fixId)); cur.k += fm.k; cur.p += fm.p; }
+    const meals = slots.map(([slot, type, fixId]) => fixId ? { slot, type, id: fixId, fixed: true } : { slot, type, id: pick(type) });
     scaleDay(meals, T);
     const m = dayMacros(meals);
     const huge = meals.some(x => x.type === 'haupt' && x.f > 1.75); // lieber ein Snack mehr als riesige Teller
-    if (huge || m.p < T.p * 0.9 || m.k < T.kcal * 0.93) { meals.push({ slot: 'Snack 2', type: 'snack', id: pick('snack', true) }); scaleDay(meals, T); }
+    if (huge || m.p < T.p * 0.9 || m.k < T.kcal * 0.93) { meals.push({ slot: 'Snack 2', type: 'snack', id: pick('snack', m.p < T.p * 0.9) }); scaleDay(meals, T); }
     for (const ml of meals) for (const [id, g0] of R(ml.id).ing) {
       const i = ING[id]; if (i.keep) continue;
       const g = g0 * ml.f, use = Math.min(g, pantry[id] || 0);
@@ -537,7 +551,8 @@ function viewNeed(T) {
     <label class="lbl" style="margin-top:12px">Ziel</label>${seg('goal', [['cut', 'Abnehmen'], ['keep', 'Halten'], ['bulk', 'Muskelaufbau']])}
   </div>
   <h2>Dein Essensrhythmus</h2><div class="card">
-    <label class="lbl">Frühstück</label>${seg('bf', [[true, 'Ja'], [false, 'Kein Frühstück']], r, 'food-rhythm')}
+    <label class="lbl">Frühstück</label>${seg('bf', [['fix', 'Immer gleich'], [true, 'Wechselnd'], [false, 'Keins']], r, 'food-rhythm')}
+    ${r.bf === 'fix' ? bfFixBox(r) : ''}
     <label class="lbl">Mittags</label>${seg('lunch', [['klein', 'Kleinigkeit / Snack'], ['warm', 'Warm']], r, 'food-rhythm')}
     <label class="lbl">Abends</label><div class="seg"><button class="on" disabled>Warm essen</button></div>
     <label class="lbl">Snack zwischendurch</label>${seg('snack', [[true, 'Ja'], [false, 'Nein']], r, 'food-rhythm')}
@@ -558,6 +573,17 @@ function viewNeed(T) {
   </div>
   <button class="btn primary block" data-action="food-tab" data-t="plan">Zum Essensplan</button>`;
   return h;
+}
+
+function bfFixBox(r) {
+  const cur = R(r.bfId) || R('powerbowl'), m = recipeMacros(cur);
+  const list = ALL().filter(x => fits(x, 'fruehstueck'));
+  return `<div class="bf-fix">
+    <select id="bf-fix">${list.map(x => `<option value="${x.id}" ${x.id === cur.id ? 'selected' : ''}>${esc((x.own ? '★ ' : '') + x.name)}</option>`).join('')}</select>
+    <button class="bf-fix-main" data-action="food-recipe" data-id="${cur.id}" data-f="1">${cover(cur, 'thumb')}
+      <span><b>${esc(cur.name)}</b><span class="muted small">${fmt(m.k, 0)} kcal · ${fmt(m.p, 0)} g Eiweiß · ${fmt(m.c, 0)} g Kohlenh.</span></span></button>
+    <p class="explain">Jeden Tag gleich und immer 1 Portion – der Rest des Tages wird passend dazu geplant. Eigene Version? Leg ein eigenes Rezept als „Frühstück“ an, dann kannst du es hier auswählen.</p>
+  </div>`;
 }
 
 function viewMealPlan(T) {
@@ -585,7 +611,7 @@ function viewMealPlan(T) {
         <button class="meal-main" data-action="food-recipe" data-id="${r.id}" data-f="${ml.f}">
           <span class="meal-slot">${ml.slot}</span><b>${esc(r.name)}</b>
           <span class="muted small">${fmtFactor(ml.f)} · ${fmt(x.k, 0)} kcal · ${fmt(x.p, 0)} g Eiweiß</span></button>
-        <button class="icon-btn" data-action="food-swap" data-d="${di}" data-m="${mi}" aria-label="Gericht tauschen">↻</button>
+        ${ml.fixed ? '<span class="icon-btn dim" title="Festes Frühstück">📌</span>' : `<button class="icon-btn" data-action="food-swap" data-d="${di}" data-m="${mi}" aria-label="Gericht tauschen">↻</button>`}
       </div>`;
     });
     h += `</div>`;
@@ -730,6 +756,7 @@ document.addEventListener('input', e => {
   saveSoon();
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'bf-fix') { F().rhythm.bfId = e.target.value; save(); render(); return; }
   if (e.target.dataset.fp) { save(); render(); }
 });
 
