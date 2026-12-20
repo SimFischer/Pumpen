@@ -350,7 +350,8 @@ function themeOf(r) {
 const COVER_GRAD = { fruehstueck: ['#3a2f12', '#1b1a14'], klein: ['#1f3324', '#151a17'], haupt: ['#3a1f17', '#1a1615'], snack: ['#2c1f3a', '#18151c'] };
 function cover(r, cls = '') {
   const [a, b] = COVER_GRAD[r.type] || COVER_GRAD.haupt;
-  const src = r.photo ? `img/recipes/${r.id}.jpg` : `img/themes/${themeOf(r)}.jpg`;
+  const yt = r.video && ytId(r.video);
+  const src = yt ? `https://i.ytimg.com/vi/${yt}/${cls === 'big' ? 'hqdefault' : 'mqdefault'}.jpg` : r.photo ? `img/recipes/${r.id}.jpg` : `img/themes/${themeOf(r)}.jpg`;
   return `<div class="cover ${cls}" style="background:linear-gradient(135deg,${a},${b})"><span class="cover-emoji">${esc(r.emoji || '🍽️')}</span>
     <img src="${src}" alt="" loading="lazy" onerror="this.remove()"></div>`;
 }
@@ -676,6 +677,7 @@ function viewRecipe(id, f = 1) {
   const m = recipeMacros(r, f);
   const opts = [...new Set([1, 1.5, 2, f])].sort((a, b) => a - b);
   return backBtn() + cover(r, 'big') + `<div class="meal-slot" style="margin-top:14px">${MEAL_TYPES[r.type]} · ${r.min} Min.</div><h1>${esc(r.name)}</h1>
+    ${r.video ? `<a class="btn video-btn block center" href="${esc(r.video)}" target="_blank" rel="noopener">▶ Video ansehen</a>` : ''}
     <div class="seg">${opts.map(v => `<button class="${v === f ? 'on' : ''}" data-action="food-portion" data-f="${v}">${fmtFactor(v)}</button>`).join('')}</div>
     <div class="tiles four"><div class="tile"><b>${fmt(m.k, 0)}</b><span>kcal</span></div><div class="tile"><b>${fmt(m.p, 0)} g</b><span>Eiweiß</span></div>
       <div class="tile"><b>${fmt(m.c, 0)} g</b><span>Kohlenh.</span></div><div class="tile"><b>${fmt(m.f, 0)} g</b><span>Fett</span></div></div>
@@ -754,6 +756,13 @@ function viewRecipeEdit() {
       <div class="seg">${Object.entries(MEAL_TYPES).map(([k, l]) => `<button class="${d.type === k ? 'on' : ''}" data-action="re-type" data-k="${k}">${l}</button>`).join('')}</div>
       <label class="lbl" style="margin-top:12px">Zubereitungszeit (Minuten)<input inputmode="numeric" data-dr="min" value="${d.min ?? ''}" placeholder="20"></label>
     </div>
+    <h2>Aus Video übernehmen</h2><div class="card">
+      <label class="lbl">YouTube-Link (optional)<input data-dr="video" inputmode="url" value="${esc(d.video || '')}" placeholder="https://youtu.be/…"></label>
+      <label class="lbl" style="margin-top:12px">Zutaten aus der Videobeschreibung</label>
+      <textarea data-dr="paste" rows="4" placeholder="Auf YouTube „…mehr“ antippen, Beschreibung kopieren und hier einfügen">${esc(d.paste || '')}</textarea>
+      <button class="btn block mt8" data-action="re-parse">🔍 Zutaten erkennen</button>
+      ${d.parsed ? reParsed() : ''}
+    </div>
     <h2>Zutaten für 1 Portion</h2><div class="card">
       ${d.ing.map(([id, g], i) => `<div class="re-ing"><span>${esc(ING[id].n)}<small class="muted">${esc(ING[id].aisle)}</small></span>
         <input inputmode="decimal" data-dri="${i}" value="${g}" aria-label="Menge"><em>${ING[id].unit || 'g'}</em>
@@ -769,6 +778,31 @@ function viewRecipeEdit() {
     ${d.id ? `<button class="btn ghost block mt8 danger" data-action="re-delete">Rezept löschen</button>` : ''}`;
 }
 
+function ingOptions(sel) {
+  return `<option value="">– weglassen –</option>` + AISLES.map(a => {
+    const items = Object.entries(ING).filter(([, i]) => i.aisle === a).sort((x, y) => x[1].n.localeCompare(y[1].n, 'de'));
+    return `<optgroup label="${esc(a)}">${items.map(([id, i]) => `<option value="${id}" ${id === sel ? 'selected' : ''}>${esc(i.n)}</option>`).join('')}</optgroup>`;
+  }).join('');
+}
+
+function reParsed() {
+  const d = ui.draft, rows = d.parsed;
+  const n = rows.filter(r => r.id && num(r.g) > 0).length, unsure = rows.filter(r => !r.spice && !r.sure).length;
+  if (!rows.length) return `<p class="muted small mt8">Keine Zutaten gefunden. Kopiere am besten nur den Teil mit den Mengen (z. B. „250 g Magerquark“).</p>`;
+  return `<div class="re-parsed">
+    <div class="re-serv">Rezept ist für <input inputmode="numeric" data-dr="pserv" value="${d.pserv}"> Portion(en) – Mengen werden auf 1 Portion umgerechnet.</div>
+    ${unsure ? `<p class="small warn-text">⚠️ ${unsure} Zeile(n) bitte prüfen – Produkt oder Menge war nicht eindeutig.</p>` : ''}
+    ${rows.map((r, i) => r.spice
+      ? `<div class="re-prow dim"><small>${esc(r.line)}</small><span class="small">Gewürz / Kleinkram – wird nicht eingerechnet</span></div>`
+      : `<div class="re-prow${r.sure ? '' : ' warn'}"><small>${esc(r.line)}</small>
+        <div class="re-pfields"><select data-drps="${i}">${ingOptions(r.id)}</select>
+        <input inputmode="decimal" data-drp="${i}" value="${r.g}" aria-label="Menge"><em>${r.id ? ING[r.id].unit || 'g' : 'g'}</em></div>
+        ${!r.id ? '<span class="small muted">Nicht im REWE/PENNY-Sortiment der App – wähl ein ähnliches Produkt oder lass es weg.</span>' : ''}</div>`).join('')}
+    <button class="btn primary block mt8" data-action="re-apply">✓ ${n} Zutat${n === 1 ? '' : 'en'} übernehmen</button>
+    <button class="btn ghost block mt8" data-action="re-discard">Verwerfen</button>
+  </div>`;
+}
+
 function reMacros() {
   const d = ui.draft;
   if (!d?.ing.length) return '';
@@ -781,14 +815,36 @@ function recipeEditAction(a, d) {
   const fd = F(), dr = ui.draft;
   switch (a) {
     case 're-new':
-      ui.draft = { id: null, name: '', emoji: '🍽️', type: ui.recipeFilter in MEAL_TYPES ? ui.recipeFilter : 'haupt', min: 20, ing: [], steps: '' };
+      ui.draft = { id: null, name: '', emoji: '🍽️', type: ui.recipeFilter in MEAL_TYPES ? ui.recipeFilter : 'haupt', min: 20, ing: [], steps: '', video: '' };
       go('food', { type: 'recipe-edit' }); break;
     case 're-edit': {
       const r = R(d.id);
-      ui.draft = { id: r.id, name: r.name, emoji: r.emoji, type: r.type, min: r.min, ing: r.ing.map(x => [...x]), steps: r.steps.join('\n') };
+      ui.draft = { id: r.id, name: r.name, emoji: r.emoji, type: r.type, min: r.min, ing: r.ing.map(x => [...x]), steps: r.steps.join('\n'), video: r.video || '' };
       go('food', { type: 'recipe-edit' }); break;
     }
     case 're-type': dr.type = d.k; render(); break;
+    case 're-parse': {
+      if (!dr.paste?.trim()) { toast('Füge zuerst den Text aus der Videobeschreibung ein'); return; }
+      const p = parseRecipeText(dr.paste);
+      dr.parsed = p.rows; dr.pserv = p.servings;
+      if (p.video && !dr.video) dr.video = p.video;
+      if (p.steps.length && !dr.steps.trim()) dr.steps = p.steps.join('\n');
+      render(); break;
+    }
+    case 're-apply': {
+      const serv = Math.max(1, num(dr.pserv) || 1);
+      let added = 0;
+      for (const r of dr.parsed) {
+        const g = Math.round((num(r.g) || 0) / serv);
+        if (!r.id || g <= 0) continue;
+        const ex = dr.ing.find(([id]) => id === r.id);
+        if (ex) ex[1] = (num(ex[1]) || 0) + g; else dr.ing.push([r.id, g]);
+        added++;
+      }
+      dr.parsed = null; dr.paste = '';
+      render(); toast(`${added} Zutaten übernommen`); break;
+    }
+    case 're-discard': dr.parsed = null; render(); break;
     case 're-del-ing': dr.ing.splice(+d.i, 1); render(); break;
     case 're-save': {
       const ing = dr.ing.map(([id, g]) => [id, num(g)]).filter(([, g]) => g > 0);
@@ -796,6 +852,8 @@ function recipeEditAction(a, d) {
       if (!ing.length) { toast('Bitte mindestens eine Zutat mit Menge eintragen'); return; }
       const r = { id: dr.id || 'my-' + uid(), own: true, name: dr.name.trim(), emoji: dr.emoji.trim() || '🍽️', type: dr.type,
         min: Math.max(1, Math.round(num(dr.min) || 20)), ing, steps: dr.steps.split('\n').map(s => s.trim()).filter(Boolean) };
+      const v = (dr.video || '').trim();
+      if (v) { if (!/^https:\/\/\S+$/.test(v)) { toast('Der Video-Link muss mit https:// beginnen'); return; } r.video = v; }
       const i = fd.mine.findIndex(x => x.id === r.id);
       if (i >= 0) fd.mine[i] = r; else fd.mine.push(r);
       save(); ui.draft = null; ui.recipeFilter = 'mine';
@@ -816,10 +874,106 @@ document.addEventListener('input', e => {
   const t = e.target;
   if (!ui.draft) return;
   if (t.dataset.dr) ui.draft[t.dataset.dr] = t.value;
+  else if (t.dataset.drp) ui.draft.parsed[+t.dataset.drp].g = t.value;
   else if (t.dataset.dri) { ui.draft.ing[+t.dataset.dri][1] = t.value; const box = document.getElementById('re-macros'); if (box) box.innerHTML = reMacros(); }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset.drps && ui.draft?.parsed) {
+    const r = ui.draft.parsed[+e.target.dataset.drps];
+    r.id = e.target.value || null; r.sure = true; render(); return;
+  }
   if (e.target.id !== 're-add' || !e.target.value || !ui.draft) return;
   ui.draft.ing.push([e.target.value, ingDefault(e.target.value)]);
   render();
 });
+
+// ---------- Rezept aus Text (z. B. YouTube-Beschreibung) erkennen ----------
+// Ordnet jede Zeile einem Produkt aus ING zu. Nur für den eigenen Gebrauch: der Text bleibt auf dem Handy.
+const ING_WORDS = {
+  magerquark: 'magerquark|quark|speisequark', skyr: 'skyr', huettenkaese: 'hüttenkäse|körniger frischkäse|cottage cheese',
+  milch: 'milch|fettarme milch|h-milch', eier: 'ei|eier|eiklar|eiweiß|ganze eier', mozzarella: 'mozzarella',
+  haehnchen: 'hähnchen|hähnchenbrust|hähnchenbrustfilet|hühnchen|hühnerbrust|chicken', lachs: 'lachs|lachsfilet',
+  thunfisch: 'thunfisch|tuna', haferflocken: 'haferflocken|hafer|oats', reis: 'reis|basmati|basmatireis|jasminreis|rice',
+  nudeln: 'nudeln|pasta|spaghetti|penne|fusilli|vollkornnudeln|makkaroni', kartoffeln: 'kartoffel|kartoffeln',
+  brot: 'brot|vollkornbrot|eiweißbrot|proteinbrot', wraps: 'wrap|wraps|tortilla|tortillas', linsen: 'linsen|rote linsen',
+  kidney: 'kidneybohnen|kidney|bohnen', mais: 'mais', tomaten_p: 'passierte tomaten|tomatensoße|tomatensauce|pizzasoße|pizzasauce',
+  kokosmilch: 'kokosmilch', brokkoli: 'brokkoli|broccoli', spinat: 'spinat|blattspinat',
+  beeren: 'beeren|himbeeren|heidelbeeren|blaubeeren|erdbeeren|beerenmischung', paprika: 'paprika|paprikaschote',
+  zwiebel: 'zwiebel|zwiebeln', gurke: 'gurke|salatgurke', tomaten: 'tomate|tomaten|cherrytomaten|kirschtomaten',
+  banane: 'banane|bananen', apfel: 'apfel|äpfel', mandeln: 'mandeln|nüsse|walnüsse', erdnussbutter: 'erdnussbutter|erdnussmus|erdnusscreme|peanut butter',
+  honig: 'honig|ahornsirup|agavendicksaft', oel: 'öl|olivenöl|rapsöl|kokosöl|bratöl', joghurt: 'joghurt|griechischer joghurt|naturjoghurt',
+  frischkaese: 'frischkäse', feta: 'feta|hirtenkäse|schafskäse', gouda: 'käse|gouda|reibekäse|cheddar|emmentaler',
+  schinken: 'schinken|kochschinken|aufschnitt|putenaufschnitt|putenbrustaufschnitt', hummus: 'hummus', gnocchi: 'gnocchi',
+  putenbrust: 'pute|putenbrust|putenschnitzel|putenfleisch', rinderhack: 'hackfleisch|hack|rinderhack|gehacktes|rinderhackfleisch',
+  garnelen: 'garnelen|shrimps|scampi', seelachs: 'seelachs|kabeljau|fischfilet', erbsen: 'erbsen',
+  pfannengemuese: 'gemüsemischung|tk gemüse|wokgemüse|pfannengemüse', tomaten_d: 'gehackte tomaten|stückige tomaten|dosentomaten|tomaten aus der dose',
+  kichererbsen: 'kichererbsen', couscous: 'couscous|bulgur', toast: 'toast|toastbrot|vollkorntoast', broetchen: 'brötchen',
+  reiswaffeln: 'reiswaffel|reiswaffeln', kakao: 'kakao|backkakao|kakaopulver', sojasauce: 'sojasauce|sojasoße',
+  zucchini: 'zucchini', champignons: 'champignons|pilze', moehren: 'möhre|möhren|karotte|karotten',
+  salat: 'salat|rucola|feldsalat|eisbergsalat|salatmix', avocado: 'avocado', suesskartoffel: 'süßkartoffel|süßkartoffeln',
+};
+const SPICES = /\b(salz|pfeffer|gewürz\w*|zimt|knoblauch\w*|kräuter\w*|paprikapulver|chili\w*|oregano|basilikum|petersilie|schnittlauch|currypulver|kurkuma|kreuzkümmel|muskat\w*|wasser|zitrone\w*|limette\w*|senf|essig|balsamico|süßstoff|backpulver|vanille\w*|natron|brühe|ingwer|flavou?r\w*|zero[- ]?sirup)\b/i;
+const NUM = { '½': 0.5, '¼': 0.25, '¾': 0.75, 'eine': 1, 'ein': 1, 'einen': 1, 'zwei': 2, 'drei': 3, 'vier': 4, 'halbe': 0.5 };
+const lc = s => s.toLowerCase();
+
+// Längster Treffer gewinnt („passierte tomaten“ vor „tomaten“). Kurze Wörter nur als ganzes Wort,
+// längere auch am Wortanfang („Hähnchenbrustfilets“) oder Wortende („Rispentomaten“).
+function matchIng(text) {
+  const t = ' ' + lc(text).replace(/[^a-zäöüß0-9]+/g, ' ') + ' ';
+  let best = null, bestLen = 0;
+  for (const [id, words] of Object.entries(ING_WORDS)) for (const w of words.split('|')) {
+    const hit = w.length <= 3 ? t.includes(' ' + w + ' ') : t.includes(' ' + w) || (w.length >= 4 && t.includes(w + ' '));
+    if (hit && w.length > bestLen) { best = id; bestLen = w.length; }
+  }
+  return best;
+}
+
+// „250 g Magerquark“, „2 Eier“, „1 EL Olivenöl“, „Magerquark (250g)“, „½ Dose Kidneybohnen“
+function parseLine(raw) {
+  const line = raw.replace(/^[\s\-–•*·▪►👉✅✔️🔸🔹]+/u, '').trim();
+  if (!line || /https?:\/\/|^#|@|instagram|tiktok|rabatt|code|affiliate|werbung|kanal|abonn/i.test(line)) return null;
+  if (/portion|personen/i.test(line) && !/\d\s*(g|ml)\b/i.test(line)) return null; // Titel wie „für 2 Portionen“
+  if (SPICES.test(line) && !/\d\s*(g|gr|ml)\b/i.test(line) && !matchIng(line.replace(new RegExp(SPICES.source, 'gi'), ''))) return { line, id: null, g: 0, spice: true };
+  const id = matchIng(line);
+  const m = line.match(/(\d+\/\d+|\d+(?:[.,]\d+)?|½|¼|¾|\beine?n?\b|\bzwei\b|\bdrei\b|\bvier\b|\bhalbe\b)\s*(?:-\s*\d+(?:[.,]\d+)?\s*)?(kg|g|gr|gramm|ml|l|liter|el|tl|stk|stück|scheibe[n]?|dose[n]?|becher|packung(?:en)?|pck|prise|handvoll|tasse[n]?)?\.?(?![a-zäöü])/i);
+  if (!id && !m?.[2]) return null; // Überschriften, Fließtext – unbekannte Zutaten nur mit Mengenangabe
+  let n = m ? (NUM[lc(m[1])] ?? (m[1].includes('/') ? m[1].split('/')[0] / m[1].split('/')[1] : num(m[1]))) : 1, unit = m?.[2] ? lc(m[2]) : '', sure = !!(id && m);
+  const i = id ? ING[id] : null;
+  let g;
+  if (/^(kg)$/.test(unit)) g = n * 1000;
+  else if (/^(g|gr|gramm|ml)$/.test(unit)) g = n;
+  else if (/^(l|liter)$/.test(unit)) g = n * 1000;
+  else if (unit === 'el') g = n * (id === 'oel' ? 10 : 15);
+  else if (unit === 'tl') g = n * 5;
+  else if (/^tasse/.test(unit)) g = n * 200;
+  else if (unit === 'handvoll') { g = n * 30; sure = false; }
+  else if (/^(dose|becher|packung|pck)/.test(unit)) g = n * (i?.pack || 200);
+  else if (unit === 'prise') return { line, id: null, g: 0, spice: true };
+  else if (i?.piece) g = n * i.piece;                       // „2 Eier“, „1 Banane“, „2 Scheiben Brot“
+  else { g = n >= 20 ? n : n * 100; sure = false; }          // ohne Einheit: unsicher
+  return { line, id, g: Math.round(g), sure: sure && !!id };
+}
+
+function parseRecipeText(text) {
+  const out = { rows: [], servings: 1, video: '', steps: [] };
+  const yt = text.match(/https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\/\S+/i);
+  if (yt) out.video = yt[0].replace(/[).,]+$/, '');
+  const sv = text.match(/(?:für|ergibt|reicht für)?\s*(\d+)\s*(?:portionen|portion|personen|stück\b)/i);
+  if (sv && +sv[1] > 1 && +sv[1] <= 12) out.servings = +sv[1];
+  let inSteps = false;
+  for (const raw of text.split(/\r?\n|;|(?<=\d\s?g),\s+|,\s+(?=\d)/)) {
+    let s = raw.trim();
+    const head = s.match(/^(zutaten|ingredients|einkaufsliste)\b[^:]*:?\s*(.*)$/i);
+    if (head) { inSteps = false; s = head[2]; }
+    if (!s) continue;
+    if (/^(zubereitung|anleitung|so geht'?s|schritte|instructions)\b/i.test(s)) { inSteps = true; continue; }
+    if (/^(zutaten|ingredients|einkaufsliste)\b/i.test(s)) { inSteps = false; continue; }
+    if (/https?:\/\/|instagram|tiktok|@\w|#\w|rabatt|abonn|werbung/i.test(s)) continue;
+    if (inSteps || /^\d+[.)]\s+\S+.{25,}/.test(s)) { out.steps.push(s.replace(/^\d+[.)]\s*/, '')); continue; }
+    const r = parseLine(s);
+    if (r) out.rows.push(r);
+  }
+  return out;
+}
+
+const ytId = url => url?.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/)?.[1] || null;

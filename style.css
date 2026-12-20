@@ -426,3 +426,17 @@ h1 { font-size: 32px; font-weight: 800; letter-spacing: -.03em; }
 #re-add { margin-top: 10px; }
 textarea { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; resize: vertical; }
 .btn.danger { color: #ff7b7b; }
+
+/* Aus Video übernehmen */
+.re-parsed { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.re-serv { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.re-serv input { width: 52px; display: inline-block; text-align: center; padding: 6px; margin: 0 4px; }
+.re-prow { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.re-prow > small { color: var(--muted); font-size: 12px; }
+.re-prow.warn { border-left: 3px solid #ffb547; padding-left: 8px; }
+.re-pfields { display: grid; grid-template-columns: 1fr 72px 22px; gap: 6px; align-items: center; }
+.re-pfields select { font-size: 15px; padding: 8px; }
+.re-pfields input { text-align: right; padding: 8px; }
+.re-pfields em { font-style: normal; color: var(--muted); font-size: 13px; }
+.warn-text { color: #ffc670; }
+.video-btn { background: #ff3b30; border-color: #ff3b30; color: #fff; font-weight: 700; margin-bottom: 10px; }
