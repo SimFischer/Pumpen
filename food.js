@@ -401,14 +401,18 @@ function bodyWeight() {
 function targets() {
   const p = F().profile, w = bodyWeight();
   if (!p.age || !p.height || !w) return null;
-  const bmr = 10 * w + 6.25 * p.height - 5 * p.age + (p.sex === 'w' ? -161 : 5);
+  // Mit Körperfett von der Waage (nicht älter als 60 Tage) genauer über die Magermasse (Katch-McArdle)
+  const comp = weightsAsc().filter(x => x.fat != null).at(-1);
+  const fresh = comp && (Date.now() - parseISO(comp.date).getTime()) < 60 * DAY;
+  const lbm = fresh ? w * (1 - comp.fat / 100) : null;
+  const bmr = lbm ? 370 + 21.6 * lbm : 10 * w + 6.25 * p.height - 5 * p.age + (p.sex === 'w' ? -161 : 5);
   const tdee = bmr * p.pal;
   const adj = { cut: -400, keep: 0, bulk: 300 }[p.goal] ?? 0;
   const kcal = Math.round((tdee + adj) / 10) * 10;
   const prot = Math.round(w * (p.goal === 'cut' ? 2.2 : 2.0));
   const fat = Math.round(w * 0.9);
   const carbs = Math.max(0, Math.round((kcal - prot * 4 - fat * 9) / 4));
-  return { kcal, p: prot, f: fat, c: carbs, bmr: Math.round(bmr), tdee: Math.round(tdee), adj, w };
+  return { kcal, p: prot, f: fat, c: carbs, bmr: Math.round(bmr), tdee: Math.round(tdee), adj, w, lbm: lbm && Math.round(lbm * 10) / 10, fat: fresh ? comp.fat : null };
 }
 
 function rng(seed) {
@@ -603,7 +607,7 @@ function viewNeed(T) {
     <div class="progress"><div class="${cls}" style="width:${Math.round(kcal / T.kcal * 100)}%"></div></div><span class="muted small">${Math.round(kcal / T.kcal * 100)} % der Kalorien</span></div>`;
   h += `<h2>Dein Tagesziel</h2><div class="card hero center">
     <div class="hero-title">${fmt(T.kcal, 0)} kcal</div>
-    <div class="muted small">Grundumsatz ${fmt(T.bmr, 0)} · Gesamtumsatz ${fmt(T.tdee, 0)} · ${T.adj > 0 ? '+' + T.adj + ' für Muskelaufbau' : T.adj < 0 ? T.adj + ' zum Abnehmen' : 'Gewicht halten'}</div>
+    <div class="muted small">Grundumsatz ${fmt(T.bmr, 0)}${T.lbm ? ` (aus ${fmt(T.lbm, 1)} kg Magermasse, ${fmt(T.fat, 1)} % Körperfett)` : ''} · Gesamtumsatz ${fmt(T.tdee, 0)} · ${T.adj > 0 ? '+' + T.adj + ' für Muskelaufbau' : T.adj < 0 ? T.adj + ' zum Abnehmen' : 'Gewicht halten'}</div>
   </div>
   <div class="card">
     ${bar('Eiweiß', T.p, T.p * 4, 'mp')}

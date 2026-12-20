@@ -669,45 +669,103 @@ function viewStats() {
   return h;
 }
 
-// ---------- Körpergewicht ----------
+// ---------- Körpergewicht & Körperanalyse ----------
+// Zusatzwerte einer Körperanalyse-Waage (alle optional). Fett- und Magermasse werden aus Gewicht und Körperfett berechnet.
+const BODY = {
+  kg:     { l: 'Gewicht', u: 'kg', d: 1, min: 25, max: 350 },
+  fat:    { l: 'Körperfett', u: '%', d: 1, min: 3, max: 60, good: -1 },
+  muscle: { l: 'Muskelmasse', u: 'kg', d: 1, min: 10, max: 120, good: 1 },
+  water:  { l: 'Körperwasser', u: '%', d: 1, min: 30, max: 80, good: 1 },
+  visc:   { l: 'Viszeralfett', u: '', d: 0, min: 1, max: 59, good: -1, hint: 'Stufe 1–12 ist gesund' },
+  bone:   { l: 'Knochenmasse', u: 'kg', d: 1, min: 0.5, max: 8 },
+};
+const DERIVED = {
+  fatkg: { l: 'Fettmasse', u: 'kg', d: 1, good: -1, f: w => w.fat != null ? w.kg * w.fat / 100 : null },
+  lbm:   { l: 'Magermasse', u: 'kg', d: 1, good: 1, f: w => w.fat != null ? w.kg * (1 - w.fat / 100) : null },
+};
+const bodyVal = (w, k) => DERIVED[k] ? DERIVED[k].f(w) : w[k] ?? null;
+const bodyDef = k => BODY[k] || DERIVED[k];
+const fmtBody = (k, v) => `${fmt(v, bodyDef(k).d)}${bodyDef(k).u ? (bodyDef(k).u === '%' ? ' %' : ' ' + bodyDef(k).u) : ''}`;
+function deltaBody(k, d) {
+  const def = bodyDef(k), sign = d > 0 ? '+' : d < 0 ? '−' : '±';
+  const cls = !def.good || Math.abs(d) < 0.05 ? '' : (d * def.good > 0 ? 'up' : 'down');
+  return `<span class="${cls}">${sign}${fmt(Math.abs(d), def.d)}${def.u === '%' ? ' %-Pkt.' : def.u ? ' ' + def.u : ''}</span>`;
+}
+
 function viewWeight() {
   const W = weightsAsc();
   const today = isoDate(new Date());
   const last = W.at(-1);
-  let h = `<h1>Körpergewicht</h1>
+  const lastComp = [...W].reverse().find(w => w.fat != null || w.muscle != null);
+  const extra = Object.entries(BODY).filter(([k]) => k !== 'kg');
+  let h = `<h1>Körper</h1>
     <div class="card"><div class="w-form">
       <input id="w-kg" inputmode="decimal" placeholder="${last ? fmt(last.kg) : 'z. B. 80,5'}" aria-label="Gewicht in kg">
       <span class="unit">kg</span>
       <input id="w-date" type="date" value="${today}" max="${today}" aria-label="Datum">
-    </div><button class="btn primary block mt8" data-action="add-weight">Eintragen</button></div>`;
+    </div>
+    <details class="body-more"${ui.bodyOpen ?? lastComp ? ' open' : ''}><summary>Werte der Körperanalyse-Waage <span class="muted">(optional)</span></summary>
+      <div class="body-grid">${extra.map(([k, def]) => `<label>${def.l}<span class="in-unit"><input id="w-${k}" inputmode="decimal" placeholder="${lastComp?.[k] != null ? fmt(lastComp[k], def.d) : '–'}"><em>${def.u}</em></span></label>`).join('')}</div>
+      <p class="explain">Trag ein, was deine Waage anzeigt – leere Felder bleiben einfach leer. Am besten immer gleich messen: morgens, nüchtern, nach dem Toilettengang, barfuß. Die Werte einer Waage sind Schätzungen; der Trend über Wochen zählt mehr als der einzelne Wert.</p>
+    </details>
+    <button class="btn primary block mt8" data-action="add-weight">Eintragen</button></div>`;
   if (!W.length) return h + `<div class="card muted">Trag dein Gewicht regelmäßig ein, am besten morgens nüchtern – dann siehst du hier deinen Verlauf.</div>`;
 
+  // Kacheln: Gewicht immer, dazu Körperwerte, sobald es welche gibt
+  const keys = ['kg', ...['fat', 'muscle', 'fatkg', 'lbm', 'water', 'visc', 'bone'].filter(k => W.some(w => bodyVal(w, k) != null))];
+  const series = k => W.filter(w => bodyVal(w, k) != null);
   const ms = monthStartISO();
-  const monthBase = W.filter(w => w.date < ms).at(-1) || W.find(w => w.date >= ms);
-  h += `<div class="tiles">
-    <div class="tile"><span>Aktuell</span><b>${fmt(last.kg)}</b><span>kg · ${fmtDate(last.date, false).slice(0, 6)}</span></div>
-    <div class="tile"><span>Diesen Monat</span><b>${monthBase && monthBase !== last ? deltaKg(last.kg - monthBase.kg) : '–'}</b><span>seit ${monthBase ? fmtDate(monthBase.date, false).slice(0, 6) : '–'}</span></div>
-    <div class="tile"><span>Seit Start</span><b>${W.length > 1 ? deltaKg(last.kg - W[0].kg) : '–'}</b><span>seit ${fmtDate(W[0].date, false).slice(0, 6)}</span></div>
-  </div>`;
+  h += `<div class="tiles body-tiles">${keys.map(k => {
+    const ser = series(k), cur = ser.at(-1), first = ser[0];
+    const mBase = ser.filter(w => w.date < ms).at(-1) || ser.find(w => w.date >= ms);
+    const def = bodyDef(k);
+    return `<button class="tile${(ui.bodyKey || 'kg') === k ? ' on' : ''}" data-action="body-key" data-k="${k}">
+      <span>${def.l}</span><b>${fmt(bodyVal(cur, k), def.d)}<small>${def.u === '%' ? ' %' : def.u ? ' ' + def.u : ''}</small></b>
+      <span class="small">${ser.length > 1 ? deltaBody(k, bodyVal(cur, k) - bodyVal(first, k)) + ' seit Start' : fmtDate(cur.date, false).slice(0, 6)}</span>
+      ${k === 'kg' && mBase && mBase !== cur ? `<span class="small muted">Monat: ${deltaKg(cur.kg - mBase.kg)}</span>` : ''}</button>`;
+  }).join('')}</div>`;
 
+  // Diagramm für den gewählten Wert
+  const key = keys.includes(ui.bodyKey) ? ui.bodyKey : 'kg', def = bodyDef(key);
   const ranges = [[30, '1 Monat'], [90, '3 Monate'], [365, '1 Jahr'], [0, 'Alles']];
   const cutoff = ui.wRange ? isoDate(new Date(Date.now() - ui.wRange * DAY)) : '';
-  const vis = W.filter(w => w.date >= cutoff);
-  const pts = vis.map(w => ({ x: parseISO(w.date).getTime(), y: w.kg }));
+  const ser = series(key), vis = ser.filter(w => w.date >= cutoff);
+  const pts = vis.map(w => ({ x: parseISO(w.date).getTime(), y: bodyVal(w, key) }));
   const avg = vis.map(w => {
     const from = isoDate(new Date(parseISO(w.date).getTime() - 6 * DAY));
-    const win = W.filter(x => x.date >= from && x.date <= w.date);
-    return { x: parseISO(w.date).getTime(), y: win.reduce((s, x) => s + x.kg, 0) / win.length };
+    const win = ser.filter(x => x.date >= from && x.date <= w.date);
+    return { x: parseISO(w.date).getTime(), y: win.reduce((s, x) => s + bodyVal(x, key), 0) / win.length };
   });
-  h += `<div class="card"><div class="seg">${ranges.map(([d, l]) =>
+  const notes = {
+    kg: 'Das Gewicht schwankt täglich um 1–2 kg (Wasser, Essen). Achte vor allem auf den Schnitt.',
+    fat: 'Beim Muskelaufbau ist gut: Gewicht steigt langsam, Körperfett bleibt etwa gleich. Steigt der Anteil deutlich, ist der Überschuss zu groß.',
+    muscle: 'Muskelmasse von Waagen ist eine Schätzung über den Strom durch den Körper – sie schwankt mit dem Wasserhaushalt. Wichtig ist der Trend.',
+    fatkg: 'Fettmasse = Gewicht × Körperfett. So siehst du, ob zugenommenes Gewicht eher Fett oder eher Magermasse ist.',
+    lbm: 'Magermasse = alles außer Fett: Muskeln, Wasser, Knochen, Organe. Steigt sie, baust du auf.',
+    water: 'Wenig getrunken, viel Salz oder Sport am Vortag verändern den Wert – auch Fett- und Muskelwerte hängen davon ab.',
+    visc: 'Bauchfett um die Organe. Werte bis etwa 12 gelten als gesund.',
+    bone: 'Ändert sich kaum – kleine Schwankungen sind Messungenauigkeit.',
+  };
+  h += `<div class="card"><div class="eyebrow" style="margin-bottom:8px">${def.l} – Verlauf</div><div class="seg">${ranges.map(([d, l]) =>
     `<button class="${ui.wRange === d ? 'on' : ''}" data-action="wrange" data-d="${d}">${l}</button>`).join('')}</div>
-    ${lineChart([{ pts, cls: 'line-soft', dots: true }, { pts: avg, cls: 'line-main' }], { empty: 'Keine Einträge in diesem Zeitraum', label: 'Gewichtsverlauf' })}
+    ${lineChart([{ pts, cls: 'line-soft', dots: true }, { pts: avg, cls: 'line-main' }], { empty: 'Keine Einträge in diesem Zeitraum', label: def.l + '-Verlauf' })}
     <div class="legend"><span><i></i>7-Tage-Schnitt</span><span><i class="soft"></i>Messwerte</span></div>
-    <p class="explain">Das Gewicht schwankt täglich um 1–2 kg (Wasser, Essen). Achte vor allem auf den Schnitt.</p></div>`;
+    <p class="explain">${notes[key]}</p></div>`;
 
-  h += `<h2>Einträge</h2><div class="card">${[...W].reverse().map(w =>
-    `<div class="w-row"><span>${fmtDate(w.date)}</span><b>${fmt(w.kg)} kg</b>
-      <button class="icon-btn" data-action="del-weight" data-date="${w.date}" aria-label="Eintrag löschen">✕</button></div>`).join('')}</div>`;
+  // Bilanz: Wie setzt sich die Veränderung zusammen?
+  const comp = W.filter(w => w.fat != null);
+  if (comp.length > 1) {
+    const f0 = comp[0], f1 = comp.at(-1);
+    const dKg = f1.kg - f0.kg, dFat = bodyVal(f1, 'fatkg') - bodyVal(f0, 'fatkg'), dLbm = dKg - dFat;
+    h += `<div class="card"><div class="eyebrow" style="margin-bottom:6px">Seit ${fmtDate(f0.date, false).slice(0, 6)}</div>
+      <div class="comp"><div><b>${deltaKg(dKg)}</b><span>Gewicht</span></div><div>${deltaBody('lbm', dLbm)}<span>Magermasse</span></div><div>${deltaBody('fatkg', dFat)}<span>Fett</span></div></div>
+      <p class="explain">${dKg > 0.5 ? (dLbm >= dFat ? 'Der größere Teil deiner Zunahme ist Magermasse – so soll Aufbau aussehen.' : 'Ein großer Teil der Zunahme ist Fett. Wenn das so bleibt, den Kalorienüberschuss etwas senken.') : dKg < -0.5 ? (dFat <= dLbm ? 'Du verlierst vor allem Fett – gut so.' : 'Du verlierst auch Magermasse: genug Eiweiß essen und schwer trainieren.') : 'Dein Gewicht ist stabil.'}</p></div>`;
+  }
+
+  h += `<h2>Einträge</h2><div class="card">${[...W].reverse().map(w => {
+    const more = extra.filter(([k]) => w[k] != null).map(([k]) => `${({ fat: 'Fett', muscle: 'Muskeln', water: 'Wasser', visc: 'Viszeral', bone: 'Knochen' })[k]} ${fmtBody(k, w[k])}`).join(' · ');
+    return `<div class="w-row"><span>${fmtDate(w.date)}${more ? `<small class="muted w-more">${more}</small>` : ''}</span><b>${fmt(w.kg)} kg</b>
+      <button class="icon-btn" data-action="del-weight" data-date="${w.date}" aria-label="Eintrag löschen">✕</button></div>`; }).join('')}</div>`;
   return h;
 }
 
@@ -904,12 +962,22 @@ document.addEventListener('click', e => {
     case 'stat-ex': ui.statEx = d.name; render(); break;
     case 'metric': ui.metric = d.m; render(); break;
     case 'wrange': ui.wRange = +d.d; render(); break;
+    case 'body-key': ui.bodyKey = d.k; render(); break;
     case 'add-weight': {
       const kg = num($('#w-kg').value);
       const date = $('#w-date').value || isoDate(new Date());
       if (!kg || kg < 25 || kg > 350) { toast('Bitte ein gültiges Gewicht eingeben'); return; }
+      const entry = { date, kg: Math.round(kg * 10) / 10 };
+      for (const [k, def] of Object.entries(BODY)) {
+        if (k === 'kg') continue;
+        const v = num($('#w-' + k)?.value);
+        if (v == null) continue;
+        if (v < def.min || v > def.max) { toast(`${def.l}: bitte einen Wert zwischen ${def.min} und ${def.max} eingeben`); return; }
+        entry[k] = Math.round(v * 10) / 10;
+      }
+      ui.bodyOpen = !!$('.body-more')?.open;
       S.weights = S.weights.filter(w => w.date !== date);
-      S.weights.push({ date, kg: Math.round(kg * 10) / 10 });
+      S.weights.push(entry);
       save(); render(); toast('Gewicht gespeichert');
       break;
     }
