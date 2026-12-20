@@ -1,71 +1,53 @@
 # Bilder für die Gym-App
 
-Die App funktioniert auch ohne diese Bilder: Dann zeigt sie Emojis auf Farbverläufen.
+Die App funktioniert auch ohne Bilder: Dann zeigt sie Emojis auf Farbverläufen.
 Sobald ein Bild mit dem richtigen **Dateinamen** im richtigen **Ordner** liegt, erscheint es automatisch.
 
-## Einheitlicher Stil (für alle Bilder gleich)
+## ✅ Schon eingebaut
+
+- `img/training/oberkoerper.jpg`, `unterkoerper.jpg`, `training.jpg`
+- App-Icon (`icons/`, aus `app-icon.png` in allen Größen erzeugt)
+
+## Einheitlicher Stil
 
 - **Dunkel und stimmungsvoll:** fast schwarzer Hintergrund (#0e0f11), viel Kontrast
 - **Akzentlicht in Neon-Lime-Grün** (#c8f442) als Streiflicht oder Rim-Light
-- Fotorealistisch, leichte Körnung, keine Schrift im Bild, keine Logos
-- Format **JPG**, möglichst unter 300 KB pro Bild
+- Fotorealistisch, keine Schrift im Bild, keine Logos
+- Format **JPG**, **1200 × 900 px** (4 : 3), möglichst unter 300 KB
+- Essen mittig, **von schräg oben**, dunkler Teller oder dunkle Schale
 
 Baustein für jeden Prompt:
-> dark moody photography, near-black background, subtle neon lime green rim light (#c8f442), high contrast, cinematic, no text, no logos
+> dark moody food photography, near-black background, subtle neon lime green rim light (#c8f442), high contrast, cinematic, no text, no logos, 4:3
 
 ---
 
-## 1. Trainings-Titelbilder → Ordner `img/training/`
+## Themenbilder für Rezepte → Ordner `img/themes/`
 
-Erscheinen groß auf der Startseite („Als Nächstes“). Format **1200 × 800 px**, querformat.
-Das Motiv sollte eher **oben/mittig** sein, unten wird es für den Text abgedunkelt.
+Statt ein Bild pro Rezept gibt es **15 Themenbilder**. Jedes Rezept (auch neue und deine eigenen)
+bekommt automatisch das passende Bild über seine Hauptzutat.
 
-| Dateiname | Motiv-Idee |
-|---|---|
-| `oberkoerper.jpg` | Langhantel auf der Bankdrückbank, Kreide-Staub im Gegenlicht |
-| `unterkoerper.jpg` | Kniebeuge-Rack mit beladener Hantel, Blick von schräg unten |
-| `training.jpg` | allgemeines Studio-Motiv (Ersatz für andere Pläne) |
-
-## 2. Rezeptfotos → Ordner `img/recipes/`
-
-Erscheinen in der Rezept-Übersicht, im Essensplan und groß auf der Rezeptseite.
-Format **1200 × 900 px** (4 : 3), Gericht mittig, **von schräg oben**, dunkler Teller oder dunkle Schale.
-
-| Dateiname | Gericht |
-|---|---|
-| `porridge.jpg` | Protein-Porridge mit Beeren |
-| `quarkbowl.jpg` | Quark-Bowl mit Beeren & Mandeln |
-| `ruehrei.jpg` | Rührei mit Spinat & Vollkornbrot |
-| `oats.jpg` | Overnight Oats Banane-Erdnuss (im Glas) |
-| `huettenbrot.jpg` | Vollkornbrot mit Hüttenkäse & Ei |
-| `thunfischwrap.jpg` | Thunfisch-Wrap (aufgeschnitten) |
-| `quarkbrot.jpg` | Kräuterquark-Brot mit Tomate & Gurke |
-| `eiwrap.jpg` | Ei-Hüttenkäse-Wrap |
-| `tunasalat.jpg` | Thunfisch-Mais-Salat mit Brot |
-| `skyrbowl.jpg` | Große Skyr-Bowl |
-| `chickenbowl.jpg` | Hähnchen-Reis-Bowl mit Brokkoli |
-| `tunapasta.jpg` | Thunfisch-Tomaten-Pasta |
-| `chili.jpg` | Hähnchen-Chili mit Reis |
-| `lachs.jpg` | Lachs mit Ofenkartoffeln & Spinat |
-| `linsencurry.jpg` | Rotes Linsen-Curry mit Reis |
-| `wraps.jpg` | Hähnchen-Wraps |
-| `ofenkartoffel.jpg` | Kartoffeln mit Kräuterquark & Ei |
-| `pfanne.jpg` | Hähnchen-Paprika-Pfanne mit Vollkornnudeln |
-| `omelett.jpg` | Gemüse-Omelett mit Bratkartoffeln |
-| `skyrbeeren.jpg` | Skyr mit Beeren |
-| `huettensnack.jpg` | Hüttenkäse mit Gurke & Brot |
-| `erdnussquark.jpg` | Erdnuss-Quark mit Banane |
-| `shake.jpg` | Bananen-Quark-Shake (im Glas) |
-| `apfelmandel.jpg` | Apfel & Mandeln |
+| Dateiname | Thema | Motiv-Idee | Beispiele |
+|---|---|---|---|
+| `haferbrei.jpg` | Porridge & Haferflocken | Porridge-Schale mit Beeren und Banane | Porridge, Overnight Oats, Müsli |
+| `quark.jpg` | Quark, Skyr & Joghurt | cremige Quark-Bowl mit Beeren und Nüssen | Quark-Bowl, Skyr, Schoko-Quark |
+| `pancakes.jpg` | Pancakes | kleiner Pancake-Stapel mit Beeren | Protein-Pancakes |
+| `eier.jpg` | Eier & Omelett | Omelett mit Spinat in der Pfanne | Rührei, Omelett, gekochte Eier |
+| `brot.jpg` | Brot, Brötchen & Toast | belegtes Vollkornbrot / Brötchen auf Holzbrett | Hüttenkäse-Brot, Toast, Brötchen |
+| `wrap.jpg` | Wraps | aufgeschnittener, gefüllter Wrap | Thunfisch-Wrap, Hähnchen-Wraps |
+| `salat.jpg` | Salate | bunte Salat-Bowl mit Hähnchen oder Feta | Couscous-Salat, Nudelsalat |
+| `bowl.jpg` | Reis & Bowls | Reis-Bowl mit Hähnchen und Gemüse | Hähnchen-Bowl, Gyros, gebratener Reis |
+| `pasta.jpg` | Pasta & Gnocchi | Vollkornnudeln mit Tomatensoße | Bolognese, Lachs-Pasta, Gnocchi |
+| `eintopf.jpg` | Chili & Curry | Chili oder Curry in dunkler Schale | Chili con Carne, Linsen-Curry |
+| `fisch.jpg` | Fisch & Garnelen | Lachsfilet mit Gemüse | Lachs, Seelachs |
+| `kartoffel.jpg` | Kartoffeln & Fleisch | Ofenkartoffeln mit Hähnchen vom Blech | Blech, Schnitzel, Frikadellen |
+| `gemuese.jpg` | Gemüse & Dips | Ofengemüse oder Gemüsesticks mit Dip | Ofengemüse, Hummus-Sticks |
+| `shake.jpg` | Shakes | Proteinshake im Glas | Bananen-Shake, Kakao-Shake |
+| `obst.jpg` | Obst & Nüsse | Apfelspalten mit Mandeln | Apfel & Mandeln |
 
 Beispiel-Prompt:
-> Hähnchen-Reis-Bowl mit Brokkoli in einer dunklen Keramikschale, von schräg oben fotografiert, dark moody food photography, near-black background, subtle neon lime green rim light, high contrast, cinematic, no text, no logos, 4:3
+> Reis-Bowl mit gebratenem Hähnchen, Brokkoli und Paprika in einer dunklen Keramikschale, von schräg oben fotografiert, dark moody food photography, near-black background, subtle neon lime green rim light, high contrast, cinematic, no text, no logos, 4:3
 
-## 3. App-Icon (optional) → Ordner `icons/`
+## Optional: Foto für ein einzelnes Lieblingsrezept
 
-Wenn du ein eigenes Icon möchtest: **1024 × 1024 px PNG**, ohne Transparenz, Motiv mittig mit etwas Rand
-(das iPhone rundet die Ecken selbst ab). Schick es mir, dann erzeuge ich daraus alle nötigen Größen.
-
----
-
-**So kommen die Bilder in die App:** Leg sie in die Ordner oben (oder schick sie mir im Chat). Danach muss die App neu hochgeladen werden.
+Wenn ein bestimmtes Gericht ein eigenes Bild bekommen soll, schick es mir mit dem Namen des Rezepts.
+Ich lege es dann unter `img/recipes/` ab und stelle das Rezept darauf um.
