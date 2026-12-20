@@ -201,7 +201,10 @@ function render() {
   const chip = $('.chip.on');
   if (chip) chip.parentElement.scrollLeft = chip.offsetLeft - 16;
 }
-function go(tab, sub = null) { ui.tab = tab; ui.sub = sub; render(); window.scrollTo(0, 0); }
+function go(tab, sub = null) {
+  ui.tab = tab; ui.sub = sub; render(); window.scrollTo(0, 0);
+  const m = $('#app'); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter');
+}
 
 function view() {
   if (ui.sub?.type === 'session') return viewSession(ui.sub.id);
@@ -221,8 +224,30 @@ const backBtn = () => `<button class="back" data-action="back">‹ Zurück</butt
 // ---------- Startseite ----------
 function greeting() {
   const h = new Date().getHours();
-  return h < 11 ? 'Guten Morgen 👋' : h < 18 ? 'Bereit fürs Training?' : 'Guten Abend 👋';
+  return h < 11 ? 'Guten Morgen' : h < 18 ? 'Auf geht’s!' : 'Guten Abend';
 }
+
+// Wie viele Wochen in Folge mindestens einmal trainiert (die laufende Woche zählt, wenn schon trainiert)
+function weekStreak() {
+  const days = new Set(S.sessions.map(s => isoDate(mondayOf(parseISO(s.date)))));
+  const d = mondayOf(new Date());
+  if (!days.has(isoDate(d))) d.setDate(d.getDate() - 7);
+  let n = 0;
+  while (days.has(isoDate(d))) { n++; d.setDate(d.getDate() - 7); }
+  return n;
+}
+
+// Muskelgruppen der Übungen (aus der Übungsauswahl im Trainingsplan)
+const MUSCLE = {
+  'lh bankdrücken': 'Brust', 'lh schrägbankdrücken': 'Brust', 'butterfly': 'Brust', 'kh bankdrücken': 'Brust', 'brustpresse': 'Brust',
+  'rudern zur brust': 'Rücken', 'rudern zum bauch': 'Rücken', 'latzug': 'Rücken', 'klimmzüge': 'Rücken',
+  'seitheben': 'Schulter', 'military press': 'Schulter', 'facepulls': 'Hint. Schulter', 'butterfly reverse': 'Hint. Schulter',
+  'trizepsstrecken': 'Trizeps', 'trizepsstrecken überkopf': 'Trizeps', 'bizeps curls': 'Bizeps', 'shrugs': 'Nacken',
+  'kniebeuge': 'Beine', 'beinpresse': 'Beine', 'ausfallschritte': 'Beine', 'rumänisches kreuzheben': 'Beinbeuger',
+  'beinbeuger': 'Beinbeuger', 'wadenheben': 'Waden', 'crunches': 'Bauch',
+};
+const MUSCLE_CLS = { 'Brust': 'm1', 'Rücken': 'm2', 'Schulter': 'm3', 'Hint. Schulter': 'm3', 'Trizeps': 'm4', 'Bizeps': 'm4', 'Nacken': 'm5', 'Beine': 'm6', 'Beinbeuger': 'm6', 'Waden': 'm5', 'Bauch': 'm7' };
+const muscleChip = name => { const m = MUSCLE[exKey(name)]; return m ? `<span class="mchip ${MUSCLE_CLS[m]}">${m}</span>` : ''; };
 
 function viewHome() {
   const sess = sessionsDesc();
@@ -230,32 +255,52 @@ function viewHome() {
   const weekStart = isoDate(mondayOf(new Date()));
   const ms = monthStartISO();
   const w = weightsAsc().at(-1);
-  let h = `<h1>Training</h1><p class="muted">${greeting()}</p>`;
-  h += `<div class="tiles">
-    <div class="tile"><span>Diese Woche</span><b>${sess.filter(s => s.date >= weekStart).length}</b><span>Trainings</span></div>
-    <div class="tile"><span>Diesen Monat</span><b>${sess.filter(s => s.date >= ms).length}</b><span>Trainings</span></div>
-    <div class="tile"><span>Gewicht</span><b>${w ? fmt(w.kg) : '–'}</b><span>${w ? 'kg' : 'noch leer'}</span></div>
-  </div>`;
-  const cp = cyclePlans();
-  if (cp.length) {
-    const w = S.cycle.week;
-    h += `<div class="card">
-      <div class="cyc-head"><b>${weekLabel(w)}</b><span class="muted small">Zyklus ${S.cycle.round}</span></div>
-      <div class="cyc-weeks">${CYCLE_WEEKS.map((n, i) => `<div class="${i < w ? 'past' : i === w ? 'now' : ''}"></div>`).join('')}</div>
-      <div class="cyc-plans">${cp.map(p => { const ok = S.cycle.done.includes(p.id); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(p.name)}</span>`; }).join('')}</div>
-    </div>`;
-  }
+  const now = new Date();
+  const streak = weekStreak();
+  let h = `<div class="page-head"><div class="eyebrow">${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][now.getDay()]}, ${now.getDate()}. ${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][now.getMonth()]}</div>
+    <div class="head-row"><h1>${greeting()}</h1>${streak > 1 ? `<span class="streak">🔥 ${streak} Wochen</span>` : ''}</div></div>`;
+
   if (next) {
     const names = next.exercises.map(e => esc(e.name));
-    h += `<section class="card hero">
-      <div class="eyebrow">Als Nächstes</div>
-      <div class="hero-title">${esc(next.name)}</div>
-      <div class="muted small">${next.exercises.length} Übungen · ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}</div>
-      <button class="btn primary block" data-action="start" data-id="${next.id}">Training starten</button>
+    const img = /unter/i.test(next.name) ? 'unterkoerper' : /ober/i.test(next.name) ? 'oberkoerper' : 'training';
+    h += `<section class="card hero hero-train">
+      <img class="hero-img" src="img/training/${img}.jpg" alt="" onerror="this.remove()">
+      <div class="hero-body">
+        <div class="eyebrow">Als Nächstes${cyclePlans().length ? ' · ' + weekLabel(S.cycle.week) : ''}</div>
+        <div class="hero-title">${esc(next.name)}</div>
+        <div class="muted small">${next.exercises.length} Übungen · ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}</div>
+        <button class="btn primary block glow" data-action="start" data-id="${next.id}">Training starten</button>
+      </div>
     </section>`;
   } else {
     h += `<div class="card"><p>Du hast noch keinen Trainingsplan.</p><button class="btn primary block" data-action="tab" data-tab="more">Plan anlegen</button></div>`;
   }
+
+  // Ringe: Zykluswoche + heute gegessen
+  const cp = cyclePlans(), T = targets(), todayK = dayTotals(isoDate(now)).k;
+  const doneW = cp.filter(p => S.cycle.done.includes(p.id)).length;
+  const inWeek = sess.filter(s => s.date >= weekStart).length;
+  h += `<div class="card rings">
+    <button class="ring-box" data-action="tab" data-tab="more">
+      ${ring(cp.length ? doneW : inWeek, cp.length || 4, 92, 10, `<b>${cp.length ? doneW : inWeek}/${cp.length || 4}</b>`)}
+      <span class="muted small">${cp.length ? 'Einheiten diese Zykluswoche' : 'Trainings diese Woche'}</span></button>
+    <button class="ring-box" data-action="food-tab" data-t="today">
+      ${ring(todayK, T?.kcal || 1, 92, 10, `<b>${fmt(todayK, 0)}</b><small>kcal</small>`)}
+      <span class="muted small">${T ? `von ${fmt(T.kcal, 0)} kcal heute` : 'heute gegessen'}</span></button>
+  </div>`;
+  if (cp.length) {
+    const wk = S.cycle.week;
+    h += `<div class="card">
+      <div class="cyc-head"><b>${weekLabel(wk)}</b><span class="muted small">Zyklus ${S.cycle.round}</span></div>
+      <div class="cyc-weeks">${CYCLE_WEEKS.map((n, i) => `<div class="${i < wk ? 'past' : i === wk ? 'now' : ''}"></div>`).join('')}</div>
+      <div class="cyc-plans">${cp.map(p => { const ok = S.cycle.done.includes(p.id); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(p.name)}</span>`; }).join('')}</div>
+    </div>`;
+  }
+  h += `<div class="tiles">
+    <div class="tile"><span>Diese Woche</span><b>${inWeek}</b><span>Trainings</span></div>
+    <div class="tile"><span>Diesen Monat</span><b>${sess.filter(s => s.date >= ms).length}</b><span>Trainings</span></div>
+    <div class="tile"><span>Gewicht</span><b>${w ? fmt(w.kg) : '–'}</b><span>${w ? 'kg' : 'noch leer'}</span></div>
+  </div>`;
   const others = S.plans.filter(p => p !== next);
   if (others.length) {
     h += `<h2>${others.length > 1 ? 'Andere Einheiten' : 'Anderer Plan'}</h2>`;
@@ -354,7 +399,7 @@ function viewWorkout() {
         : `<div class="hint">Ziel: ${fmt(e.pct * 100, 1)} % vom Maximalkraftwert – trag ihn unter „Mehr → Maximalkraft“ ein, dann rechnet die App das Gewicht aus.</div>`;
     } else if (e.rir != null) goal = `<div class="goal">${rirText(e.rir)}</div>`;
     h += `<section class="card">
-      <div class="ex-head"><div><h3>${esc(e.name)}</h3><div class="muted small">${target}</div></div>
+      <div class="ex-head"><div><h3>${esc(e.name)}</h3><div class="muted small">${muscleChip(e.name)}${target}</div></div>
         <button class="icon-btn" data-action="ex-del" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
       ${goal}
       <div class="muted small">${esc(last)}</div>
@@ -452,7 +497,7 @@ function finishWorkout() {
   }
   save();
   go('train');
-  openModal(`<div class="center"><div class="big-emoji">💪</div><h1>Stark!</h1><p class="muted">${esc(sess.planName)} ist gespeichert.</p></div>
+  openModal(`<div class="confetti">${Array.from({ length: 28 }, (_, k) => `<i style="--x:${(k * 37) % 100}%;--d:${(k % 7) * 0.08}s;--r:${(k * 53) % 360}deg"></i>`).join('')}</div><div class="center"><div class="big-emoji">💪</div><h1>Stark!</h1><p class="muted">${esc(sess.planName)} ist gespeichert.</p></div>
     ${cycleMsg ? `<div class="pr">${cycleMsg}</div>` : ''}
     <div class="tiles">
       <div class="tile"><span>Dauer</span><b>${durMin(sess)}</b><span>Minuten</span></div>
@@ -788,7 +833,7 @@ function openModal(html) {
   $('#modal').innerHTML = `<div class="backdrop" data-action="close-modal"></div><div class="sheet">${html}</div>`;
   $('#modal').classList.add('open');
 }
-function closeModal() { $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; }
+function closeModal() { if (typeof stopScanner === 'function') stopScanner(); $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; }
 let toastTimer;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -957,7 +1002,8 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- Start ----------
-render();
+// Erst rendern, wenn auch food.js und diary.js geladen sind
+document.addEventListener('DOMContentLoaded', render);
 if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

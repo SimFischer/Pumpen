@@ -46,77 +46,111 @@ const ING = {
   oel:          { n: 'Olivenöl', k: 884, p: 0, c: 0, f: 100, pack: 460, packL: 'Flasche 500 ml', unit: 'ml', aisle: 'Öl & Backen', s: 'olivenöl', keep: true },
 };
 
-const MEAL_TYPES = { fruehstueck: 'Frühstück', haupt: 'Hauptgericht', snack: 'Snack' };
+const MEAL_TYPES = { fruehstueck: 'Frühstück', klein: 'Kleinigkeit', haupt: 'Warm', snack: 'Snack' };
 
 // Mengen pro 1 Portion in g (bzw. ml)
 const RECIPES = [
-  { id: 'porridge', name: 'Protein-Porridge mit Beeren', type: 'fruehstueck', min: 10,
+  { id: 'porridge', name: 'Protein-Porridge mit Beeren', emoji: '🥣', type: 'fruehstueck', min: 10,
     ing: [['haferflocken', 60], ['milch', 200], ['skyr', 150], ['beeren', 100], ['honig', 10]],
     steps: ['Haferflocken mit der Milch aufkochen und 3–4 Minuten unter Rühren quellen lassen.', 'Vom Herd nehmen und den Skyr unterrühren.', 'Mit (aufgetauten oder kurz erwärmten) Beeren und Honig toppen.'] },
-  { id: 'quarkbowl', name: 'Quark-Bowl mit Beeren & Mandeln', type: 'fruehstueck', min: 5,
+  { id: 'quarkbowl', name: 'Quark-Bowl mit Beeren & Mandeln', emoji: '🫐', type: 'fruehstueck', also: ['klein'], min: 5,
     ing: [['magerquark', 250], ['beeren', 100], ['haferflocken', 30], ['mandeln', 15], ['honig', 10]],
     steps: ['Magerquark mit einem Schuss Wasser cremig rühren.', 'Beeren, Haferflocken und gehackte Mandeln darübergeben.', 'Mit Honig süßen.'] },
-  { id: 'ruehrei', name: 'Rührei mit Spinat & Vollkornbrot', type: 'fruehstueck', min: 10,
+  { id: 'ruehrei', name: 'Rührei mit Spinat & Vollkornbrot', emoji: '🍳', type: 'fruehstueck', min: 10,
     ing: [['eier', 180], ['spinat', 75], ['brot', 100], ['oel', 5]],
     steps: ['Spinat in einer Pfanne mit dem Öl antauen lassen.', 'Eier verquirlen, salzen, pfeffern und zum Spinat geben.', 'Bei mittlerer Hitze stocken lassen und mit dem Brot servieren.'] },
-  { id: 'oats', name: 'Overnight Oats Banane-Erdnuss', type: 'fruehstueck', min: 5,
+  { id: 'oats', name: 'Overnight Oats Banane-Erdnuss', emoji: '🥜', type: 'fruehstueck', also: ['klein'], min: 5,
     ing: [['haferflocken', 60], ['milch', 150], ['skyr', 150], ['banane', 120], ['erdnussbutter', 15]],
     steps: ['Haferflocken, Milch und Skyr in einem Glas verrühren.', 'Über Nacht in den Kühlschrank stellen.', 'Morgens mit Bananenscheiben und Erdnussmus toppen.'] },
-  { id: 'huettenbrot', name: 'Vollkornbrot mit Hüttenkäse & Ei', type: 'fruehstueck', min: 10,
+  { id: 'huettenbrot', name: 'Vollkornbrot mit Hüttenkäse & Ei', emoji: '🥪', type: 'fruehstueck', also: ['klein'], min: 10,
     ing: [['brot', 100], ['huettenkaese', 150], ['eier', 120], ['gurke', 100]],
     steps: ['Eier 8–9 Minuten hart kochen, abschrecken und pellen.', 'Brot mit körnigem Frischkäse bestreichen.', 'Mit Ei- und Gurkenscheiben belegen, salzen und pfeffern.'] },
 
-  { id: 'chickenbowl', name: 'Hähnchen-Reis-Bowl mit Brokkoli', type: 'haupt', min: 25,
+  { id: 'thunfischwrap', name: 'Thunfisch-Wrap', emoji: '🌯', type: 'klein', min: 5,
+    ing: [['wraps', 124], ['thunfisch', 150], ['skyr', 60], ['gurke', 100], ['mais', 50]],
+    steps: ['Skyr mit Salz, Pfeffer und etwas Zitrone verrühren und auf die Wraps streichen.', 'Thunfisch abtropfen lassen, Gurke in Stifte schneiden.', 'Wraps mit Thunfisch, Gurke und Mais füllen und fest einrollen – lässt sich gut mitnehmen.'] },
+  { id: 'quarkbrot', name: 'Kräuterquark-Brot mit Tomate & Gurke', emoji: '🍅', type: 'klein', min: 5,
+    ing: [['brot', 100], ['magerquark', 200], ['tomaten', 100], ['gurke', 100]],
+    steps: ['Quark mit etwas Wasser, Salz, Pfeffer und Kräutern cremig rühren.', 'Brot dick mit Kräuterquark bestreichen.', 'Mit Tomaten- und Gurkenscheiben belegen.'] },
+  { id: 'eiwrap', name: 'Ei-Hüttenkäse-Wrap', emoji: '🥚', type: 'klein', min: 10,
+    ing: [['wraps', 62], ['eier', 120], ['huettenkaese', 100], ['tomaten', 80], ['paprika', 80]],
+    steps: ['Eier hart kochen (oder morgens gleich mitkochen) und hacken.', 'Mit dem körnigen Frischkäse, Salz und Pfeffer mischen.', 'Mit Tomaten und Paprikastreifen in den Wrap rollen.'] },
+  { id: 'tunasalat', name: 'Thunfisch-Mais-Salat mit Brot', emoji: '🥗', type: 'klein', min: 10,
+    ing: [['thunfisch', 150], ['mais', 100], ['paprika', 100], ['tomaten', 100], ['skyr', 50], ['brot', 50]],
+    steps: ['Paprika würfeln, Tomaten halbieren.', 'Mit Thunfisch und Mais mischen.', 'Skyr mit Salz, Pfeffer und Senf verrühren und unterheben. Dazu eine Scheibe Brot.'] },
+  { id: 'skyrbowl', name: 'Große Skyr-Bowl', emoji: '🥣', type: 'klein', also: ['fruehstueck'], min: 3,
+    ing: [['skyr', 300], ['haferflocken', 40], ['beeren', 100], ['honig', 10]],
+    steps: ['Skyr in eine Schüssel geben.', 'Haferflocken und Beeren darübergeben und mit Honig süßen.'] },
+
+  { id: 'chickenbowl', name: 'Hähnchen-Reis-Bowl mit Brokkoli', emoji: '🍗', type: 'haupt', min: 25,
     ing: [['haehnchen', 200], ['reis', 80], ['brokkoli', 200], ['oel', 10]],
     steps: ['Reis nach Packungsanweisung kochen.', 'Hähnchen in Streifen schneiden, würzen (Salz, Pfeffer, Paprikapulver) und im Öl 6–8 Minuten braten.', 'Brokkoli 5 Minuten dämpfen oder in der Pfanne mitgaren.', 'Alles in einer Schüssel anrichten.'] },
-  { id: 'tunapasta', name: 'Thunfisch-Tomaten-Pasta', type: 'haupt', min: 20,
+  { id: 'tunapasta', name: 'Thunfisch-Tomaten-Pasta', emoji: '🍝', type: 'haupt', min: 20,
     ing: [['nudeln', 100], ['thunfisch', 150], ['tomaten_p', 250], ['zwiebel', 80], ['oel', 5]],
     steps: ['Nudeln in Salzwasser kochen.', 'Zwiebel würfeln und im Öl glasig dünsten.', 'Passierte Tomaten dazugeben, mit Salz, Pfeffer und Oregano würzen, 5 Minuten köcheln.', 'Abgetropften Thunfisch unterheben und mit den Nudeln mischen.'] },
-  { id: 'chili', name: 'Hähnchen-Chili mit Reis', type: 'haupt', min: 30,
+  { id: 'chili', name: 'Hähnchen-Chili mit Reis', emoji: '🌶️', type: 'haupt', min: 30,
     ing: [['haehnchen', 150], ['kidney', 125], ['mais', 70], ['tomaten_p', 250], ['paprika', 100], ['zwiebel', 80], ['reis', 60], ['oel', 5]],
     steps: ['Reis kochen.', 'Zwiebel und Paprika würfeln, Hähnchen klein schneiden.', 'Hähnchen im Öl anbraten, Zwiebel und Paprika kurz mitbraten.', 'Tomaten, Bohnen und Mais dazugeben, mit Chili, Kreuzkümmel, Salz würzen und 10 Minuten köcheln.', 'Mit dem Reis servieren.'] },
-  { id: 'lachs', name: 'Lachs mit Ofenkartoffeln & Spinat', type: 'haupt', min: 35,
+  { id: 'lachs', name: 'Lachs mit Ofenkartoffeln & Spinat', emoji: '🐟', type: 'haupt', min: 35,
     ing: [['lachs', 125], ['kartoffeln', 300], ['spinat', 150], ['oel', 5]],
     steps: ['Ofen auf 200 °C vorheizen. Kartoffeln vierteln, mit dem Öl und Salz mischen und 25–30 Minuten backen.', 'Lachs (aufgetaut) nach 12 Minuten mit aufs Blech legen.', 'Spinat in einem Topf erhitzen, mit Salz, Pfeffer und etwas Muskat würzen.'] },
-  { id: 'linsencurry', name: 'Rotes Linsen-Curry mit Reis', type: 'haupt', min: 30,
+  { id: 'linsencurry', name: 'Rotes Linsen-Curry mit Reis', emoji: '🍛', type: 'haupt', min: 30,
     ing: [['linsen', 80], ['tomaten_p', 200], ['kokosmilch', 100], ['spinat', 100], ['zwiebel', 80], ['reis', 50]],
     steps: ['Reis kochen.', 'Zwiebel würfeln und in einem Topf anschwitzen, 1 TL Currypulver kurz mitrösten.', 'Linsen, Tomaten, Kokosmilch und 150 ml Wasser dazugeben, 12–15 Minuten köcheln.', 'Spinat unterrühren, salzen und mit dem Reis servieren.'] },
-  { id: 'wraps', name: 'Hähnchen-Wraps', type: 'haupt', min: 20,
+  { id: 'wraps', name: 'Hähnchen-Wraps', emoji: '🌯', type: 'haupt', min: 20,
     ing: [['wraps', 124], ['haehnchen', 150], ['paprika', 80], ['mais', 50], ['mozzarella', 40], ['skyr', 50], ['oel', 5]],
     steps: ['Hähnchen in Streifen schneiden, würzen und im Öl braten.', 'Paprika in Streifen schneiden, Mozzarella zerzupfen.', 'Skyr mit Salz, Pfeffer und Kräutern verrühren und auf die Wraps streichen.', 'Mit Hähnchen, Paprika, Mais und Mozzarella füllen und einrollen.'] },
-  { id: 'ofenkartoffel', name: 'Kartoffeln mit Kräuterquark & Ei', type: 'haupt', min: 30,
+  { id: 'ofenkartoffel', name: 'Kartoffeln mit Kräuterquark & Ei', emoji: '🥔', type: 'haupt', min: 30,
     ing: [['kartoffeln', 400], ['magerquark', 200], ['eier', 120], ['gurke', 100], ['oel', 5]],
     steps: ['Kartoffeln waschen und ca. 20 Minuten kochen (oder halbiert mit dem Öl im Ofen backen).', 'Eier hart kochen.', 'Quark mit etwas Wasser, Salz, Pfeffer, Kräutern und fein gewürfelter Gurke verrühren.', 'Alles zusammen anrichten.'] },
-  { id: 'pfanne', name: 'Hähnchen-Paprika-Pfanne mit Vollkornnudeln', type: 'haupt', min: 25,
+  { id: 'pfanne', name: 'Hähnchen-Paprika-Pfanne mit Vollkornnudeln', emoji: '🫑', type: 'haupt', min: 25,
     ing: [['nudeln', 90], ['haehnchen', 180], ['paprika', 160], ['zwiebel', 80], ['tomaten', 125], ['oel', 10]],
     steps: ['Nudeln kochen.', 'Hähnchen, Paprika und Zwiebel klein schneiden.', 'Hähnchen im Öl anbraten, Gemüse dazugeben und 5 Minuten mitbraten.', 'Halbierte Tomaten und Nudeln untermischen, mit Salz, Pfeffer und italienischen Kräutern würzen.'] },
-  { id: 'omelett', name: 'Gemüse-Omelett mit Bratkartoffeln', type: 'haupt', min: 25,
+  { id: 'omelett', name: 'Gemüse-Omelett mit Bratkartoffeln', emoji: '🍳', type: 'haupt', min: 25,
     ing: [['eier', 240], ['paprika', 80], ['spinat', 75], ['kartoffeln', 250], ['mozzarella', 30], ['oel', 10]],
     steps: ['Kartoffeln kochen (oder Reste vom Vortag nehmen), in Scheiben schneiden und in der Hälfte des Öls knusprig braten.', 'Paprika würfeln und mit dem Spinat im restlichen Öl andünsten.', 'Verquirlte Eier darübergießen, Mozzarella darauf verteilen und bei geschlossenem Deckel stocken lassen.'] },
 
-  { id: 'skyrbeeren', name: 'Skyr mit Beeren', type: 'snack', min: 2,
+  { id: 'skyrbeeren', name: 'Skyr mit Beeren', emoji: '🍓', type: 'snack', min: 2,
     ing: [['skyr', 250], ['beeren', 100]],
     steps: ['Skyr in eine Schüssel geben und die Beeren darübergeben.'] },
-  { id: 'huettensnack', name: 'Hüttenkäse mit Gurke & Brot', type: 'snack', min: 3,
+  { id: 'huettensnack', name: 'Hüttenkäse mit Gurke & Brot', emoji: '🥒', type: 'snack', min: 3,
     ing: [['huettenkaese', 200], ['brot', 50], ['gurke', 150]],
     steps: ['Gurke in Scheiben schneiden.', 'Mit körnigem Frischkäse und Brot essen, mit Salz und Pfeffer würzen.'] },
-  { id: 'erdnussquark', name: 'Erdnuss-Quark mit Banane', type: 'snack', min: 3,
+  { id: 'erdnussquark', name: 'Erdnuss-Quark mit Banane', emoji: '🍌', type: 'snack', min: 3,
     ing: [['magerquark', 200], ['banane', 120], ['erdnussbutter', 15]],
     steps: ['Quark mit dem Erdnussmus verrühren.', 'Banane in Scheiben schneiden und darübergeben.'] },
-  { id: 'shake', name: 'Bananen-Quark-Shake', type: 'snack', min: 3,
+  { id: 'shake', name: 'Bananen-Quark-Shake', emoji: '🥤', type: 'snack', min: 3,
     ing: [['milch', 300], ['magerquark', 150], ['banane', 120]],
     steps: ['Alles in einen Mixer (oder Shaker mit zerdrückter Banane) geben und gut mixen.'] },
-  { id: 'apfelmandel', name: 'Apfel & Mandeln', type: 'snack', min: 1,
+  { id: 'apfelmandel', name: 'Apfel & Mandeln', emoji: '🍎', type: 'snack', min: 1,
     ing: [['apfel', 150], ['mandeln', 25]],
     steps: ['Apfel in Spalten schneiden und mit den Mandeln essen.'] },
 ];
 
 const R = id => RECIPES.find(r => r.id === id);
+const fits = (r, type) => r.type === type || (r.also || []).includes(type);
+
+// Bild eines Rezepts: eigenes Foto unter img/recipes/<id>.jpg, sonst Emoji auf Farbverlauf
+const COVER_GRAD = { fruehstueck: ['#3a2f12', '#1b1a14'], klein: ['#1f3324', '#151a17'], haupt: ['#3a1f17', '#1a1615'], snack: ['#2c1f3a', '#18151c'] };
+function cover(r, cls = '') {
+  const [a, b] = COVER_GRAD[r.type] || COVER_GRAD.haupt;
+  return `<div class="cover ${cls}" style="background:linear-gradient(135deg,${a},${b})"><span class="cover-emoji">${r.emoji || '🍽️'}</span>
+    <img src="img/recipes/${r.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></div>`;
+}
 
 // ---------- Zustand ----------
 function F() {
-  if (!S.food) S.food = { profile: { sex: 'm', age: null, height: null, weight: null, pal: 1.55, goal: 'bulk' }, store: 'rewe', days: 3, plan: null, checked: {} };
-  return S.food;
+  if (!S.food) S.food = {};
+  const f = S.food;
+  f.profile ??= { sex: 'm', age: null, height: null, weight: null, pal: 1.55, goal: 'bulk' };
+  f.rhythm ??= { bf: true, lunch: 'klein', snack: true }; // mittags Kleinigkeit, abends warm
+  f.store ??= 'rewe';
+  f.days ??= 3;
+  f.plan ??= null;
+  f.checked ??= {};
+  f.log ??= {};
+  f.custom ??= [];
+  return f;
 }
 ui.foodTab = null;
 ui.recipeFilter = 'alle';
@@ -152,25 +186,34 @@ function rng(seed) {
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
-// Portionsgröße der Mahlzeiten (außer Snacks) so wählen, dass die Kalorien passen
-// (Schritte von ¼ Portion; Frühstück und Hauptgerichte dürfen unterschiedlich groß sein)
+// Portionsgrößen in ¼-Schritten: Frühstück/Kleinigkeit und warmes Essen getrennt, Snacks fix.
 function scaleDay(meals, T) {
   const k = m => recipeMacros(R(m.id)).k;
+  const light = m => m.type === 'fruehstueck' || m.type === 'klein';
   const snackK = meals.filter(m => m.type === 'snack').reduce((s, m) => s + k(m), 0);
-  const bfK = meals.filter(m => m.type === 'fruehstueck').reduce((s, m) => s + k(m), 0);
+  const lightK = meals.filter(light).reduce((s, m) => s + k(m), 0);
   const mainK = meals.filter(m => m.type === 'haupt').reduce((s, m) => s + k(m), 0);
   const steps = [];
-  for (let v = 0.75; v <= 2.0001; v += 0.25) steps.push(v);
+  for (let v = 0.75; v <= 2.5001; v += 0.25) steps.push(v);
   let best = [1, 1], bestD = Infinity;
-  for (const fb of steps) for (const fm of steps) {
-    if (Math.abs(fb - fm) > 0.5) continue;
-    const diff = snackK + bfK * fb + mainK * fm - T.kcal;
-    const d = Math.abs(diff) * (diff > 0 ? 1.2 : 1); // lieber leicht drunter als drüber
-    if (d < bestD) { bestD = d; best = [fb, fm]; }
+  for (const fl of steps) for (const fm of steps) {
+    if (Math.abs(fl - fm) > 1 || fl > 2) continue;
+    const diff = snackK + lightK * fl + mainK * fm - T.kcal;
+    const d = Math.abs(diff) * (diff > 0 ? 1.2 : 1) + (fl + fm) * 5; // lieber leicht drunter, lieber kleinere Portionen
+    if (d < bestD) { bestD = d; best = [fl, fm]; }
   }
-  meals.forEach(m => { m.f = m.type === 'snack' ? 1 : m.type === 'fruehstueck' ? best[0] : best[1]; });
+  meals.forEach(m => { m.f = m.type === 'snack' ? 1 : light(m) ? best[0] : best[1]; });
 }
 const dayMacros = meals => meals.reduce((s, m) => { const x = recipeMacros(R(m.id), m.f); s.k += x.k; s.p += x.p; s.c += x.c; s.f += x.f; return s; }, { k: 0, p: 0, c: 0, f: 0 });
+
+function daySlots() {
+  const r = F().rhythm, slots = [];
+  if (r.bf) slots.push(['Frühstück', 'fruehstueck']);
+  slots.push(['Mittag', r.lunch === 'warm' ? 'haupt' : 'klein']);
+  slots.push(['Abend', 'haupt']);
+  if (r.snack) slots.push(['Snack', 'snack']);
+  return slots;
+}
 
 // Plan erzeugen. Angebrochene Packungen (z. B. halber Quark) werden in den Folgetagen bevorzugt aufgebraucht.
 function genPlan(days, seed) {
@@ -181,7 +224,7 @@ function genPlan(days, seed) {
     const ids = [];
     const pick = (type, protein = false) => {
       let best = null, bestS = -Infinity;
-      for (const r of RECIPES.filter(x => x.type === type && !ids.includes(x.id))) {
+      for (const r of RECIPES.filter(x => fits(x, type) && !ids.includes(x.id))) {
         let s = rnd() * 1.2;
         if (history.at(-1)?.includes(r.id)) s -= 2.5;
         else if (history.at(-2)?.includes(r.id)) s -= 1.2;
@@ -193,17 +236,14 @@ function genPlan(days, seed) {
       ids.push(best.id);
       return best.id;
     };
-    const meals = [
-      { slot: 'Frühstück', type: 'fruehstueck', id: pick('fruehstueck') },
-      { slot: 'Mittag', type: 'haupt', id: pick('haupt') },
-      { slot: 'Abend', type: 'haupt', id: pick('haupt') },
-      { slot: 'Snack', type: 'snack', id: pick('snack') },
-    ];
+    const meals = daySlots().map(([slot, type]) => ({ slot, type, id: pick(type) }));
     scaleDay(meals, T);
-    if (dayMacros(meals).p < T.p * 0.9) { meals.push({ slot: 'Snack 2', type: 'snack', id: pick('snack', true) }); scaleDay(meals, T); }
-    for (const m of meals) for (const [id, g0] of R(m.id).ing) {
+    const m = dayMacros(meals);
+    const huge = meals.some(x => x.type === 'haupt' && x.f > 1.75); // lieber ein Snack mehr als riesige Teller
+    if (huge || m.p < T.p * 0.9 || m.k < T.kcal * 0.93) { meals.push({ slot: 'Snack 2', type: 'snack', id: pick('snack', true) }); scaleDay(meals, T); }
+    for (const ml of meals) for (const [id, g0] of R(ml.id).ing) {
       const i = ING[id]; if (i.keep) continue;
-      const g = g0 * m.f, use = Math.min(g, pantry[id] || 0);
+      const g = g0 * ml.f, use = Math.min(g, pantry[id] || 0);
       pantry[id] = (pantry[id] || 0) - use;
       const rem = g - use;
       if (rem > 0) pantry[id] += Math.ceil(rem / i.pack - 1e-9) * i.pack - rem;
@@ -247,10 +287,12 @@ const reweLink = id => `https://www.rewe.de/shop/productList?search=${encodeURIC
 // ---------- Ansichten ----------
 function viewFood() {
   const T = targets();
-  if (!ui.foodTab) ui.foodTab = T ? (F().plan ? 'plan' : 'plan') : 'need';
-  const tabs = [['plan', 'Plan'], ['shop', 'Einkauf'], ['recipes', 'Rezepte'], ['need', 'Bedarf']];
-  let h = `<h1>Essen</h1><div class="seg">${tabs.map(([k, l]) =>
+  if (!ui.foodTab) ui.foodTab = T ? 'today' : 'need';
+  const tabs = [['today', 'Heute'], ['plan', 'Plan'], ['shop', 'Einkauf'], ['recipes', 'Rezepte'], ['need', 'Bedarf']];
+  let h = `<div class="page-head"><div class="eyebrow">Ernährung</div><h1>Essen</h1></div>
+    <div class="seg seg-tabs">${tabs.map(([k, l]) =>
     `<button class="${ui.foodTab === k ? 'on' : ''}" data-action="food-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
+  if (ui.foodTab === 'today') return h + viewToday(T);
   if (ui.foodTab === 'need') return h + viewNeed(T);
   if (ui.foodTab === 'shop') return h + viewShop();
   if (ui.foodTab === 'recipes') return h + viewRecipes();
@@ -258,9 +300,9 @@ function viewFood() {
 }
 
 function viewNeed(T) {
-  const p = F().profile, lw = weightsAsc().at(-1);
-  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) =>
-    `<button class="${p[k] === v ? 'on' : ''}" data-action="food-prof" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const fd = F(), p = fd.profile, r = fd.rhythm, lw = weightsAsc().at(-1);
+  const seg = (k, opts, obj = p, act = 'food-prof') => `<div class="seg">${opts.map(([v, l]) =>
+    `<button class="${String(obj[k]) === String(v) ? 'on' : ''}" data-action="${act}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
   let h = `<div class="card">
     <label class="lbl">Geschlecht</label>${seg('sex', [['m', 'Männlich'], ['w', 'Weiblich']])}
     <div class="pe-row">
@@ -274,12 +316,18 @@ function viewNeed(T) {
         .map(([v, l]) => `<option value="${v}" ${p.pal === v ? 'selected' : ''}>${l}</option>`).join('')}
     </select>
     <label class="lbl" style="margin-top:12px">Ziel</label>${seg('goal', [['cut', 'Abnehmen'], ['keep', 'Halten'], ['bulk', 'Muskelaufbau']])}
+  </div>
+  <h2>Dein Essensrhythmus</h2><div class="card">
+    <label class="lbl">Frühstück</label>${seg('bf', [[true, 'Ja'], [false, 'Kein Frühstück']], r, 'food-rhythm')}
+    <label class="lbl">Mittags</label>${seg('lunch', [['klein', 'Kleinigkeit / Snack'], ['warm', 'Warm']], r, 'food-rhythm')}
+    <label class="lbl">Abends</label><div class="seg"><button class="on" disabled>Warm essen</button></div>
+    <label class="lbl">Snack zwischendurch</label>${seg('snack', [[true, 'Ja'], [false, 'Nein']], r, 'food-rhythm')}
+    <p class="explain">Danach richtet sich der Essensplan. Die Portionen werden so verteilt, dass du trotzdem auf dein Tagesziel kommst.</p>
   </div>`;
   if (!T) return h + `<div class="card muted small">Trag Alter, Größe und Gewicht ein – dann berechnet die App deinen Tagesbedarf.</div>`;
   const bar = (l, g, kcal, cls) => `<div class="mbar"><div class="mbar-top"><span>${l}</span><b>${g} g</b></div>
     <div class="progress"><div class="${cls}" style="width:${Math.round(kcal / T.kcal * 100)}%"></div></div><span class="muted small">${Math.round(kcal / T.kcal * 100)} % der Kalorien</span></div>`;
-  h += `<div class="card hero center">
-    <div class="eyebrow">Dein Tagesziel</div>
+  h += `<h2>Dein Tagesziel</h2><div class="card hero center">
     <div class="hero-title">${fmt(T.kcal, 0)} kcal</div>
     <div class="muted small">Grundumsatz ${fmt(T.bmr, 0)} · Gesamtumsatz ${fmt(T.tdee, 0)} · ${T.adj > 0 ? '+' + T.adj + ' für Muskelaufbau' : T.adj < 0 ? T.adj + ' zum Abnehmen' : 'Gewicht halten'}</div>
   </div>
@@ -299,12 +347,13 @@ function viewMealPlan(T) {
   const fd = F(), plan = fd.plan;
   let h = `<div class="card">
     <div class="cyc-head"><b>Ziel: ${fmt(T.kcal, 0)} kcal · ${T.p} g Eiweiß</b></div>
+    <p class="muted small" style="margin:4px 0 0">${daySlots().map(([s, t]) => `${s}: ${MEAL_TYPES[t]}`).join(' · ')}</p>
     <label class="lbl" style="margin-top:10px">Wie viele Tage planen?</label>
     <div class="seg">${[1, 3, 5, 7].map(n => `<button class="${fd.days === n ? 'on' : ''}" data-action="food-days" data-n="${n}">${n} ${n === 1 ? 'Tag' : 'Tage'}</button>`).join('')}</div>
     <button class="btn primary block" data-action="food-gen">${plan ? 'Neuen Plan erstellen' : 'Plan erstellen'}</button>
     ${plan ? '<p class="explain">Angebrochene Packungen werden an den Folgetagen gezielt aufgebraucht. Mit ↻ tauschst du einzelne Gerichte.</p>' : ''}
   </div>`;
-  if (!plan) return h + `<div class="card muted small">Die App stellt dir aus ${RECIPES.length} Fitness-Rezepten einen Plan zusammen, der zu deinem Kalorien- und Eiweißziel passt – inklusive Einkaufsliste.</div>`;
+  if (!plan) return h + `<div class="card muted small">Die App stellt dir aus ${RECIPES.length} Fitness-Rezepten einen Plan zusammen, der zu deinem Kalorien- und Eiweißziel und deinem Rhythmus passt – inklusive Einkaufsliste.</div>`;
   plan.days.forEach((day, di) => {
     const m = dayMacros(day.meals);
     h += `<h2>${fmtDate(day.date)}${day.date === isoDate(new Date()) ? ' · Heute' : ''}</h2><div class="card">
@@ -313,6 +362,7 @@ function viewMealPlan(T) {
     day.meals.forEach((ml, mi) => {
       const r = R(ml.id), x = recipeMacros(r, ml.f);
       h += `<div class="meal">
+        ${cover(r, 'thumb')}
         <button class="meal-main" data-action="food-recipe" data-id="${r.id}" data-f="${ml.f}">
           <span class="meal-slot">${ml.slot}</span><b>${esc(r.name)}</b>
           <span class="muted small">${fmtFactor(ml.f)} · ${fmt(x.k, 0)} kcal · ${fmt(x.p, 0)} g Eiweiß</span></button>
@@ -334,8 +384,10 @@ function viewShop() {
   const done = list.filter(x => fd.checked[x.id]).length;
   const store = fd.store;
   let h = `<div class="seg">${['rewe', 'penny'].map(s => `<button class="${store === s ? 'on' : ''}" data-action="food-store" data-s="${s}">${storeName(s)}</button>`).join('')}</div>
-    <a class="btn ghost block center" href="https://maps.apple.com/?q=${storeName(store)}" target="_blank" rel="noopener">📍 Nächsten ${storeName(store)} in Karten zeigen</a>
-    <p class="muted small" style="margin-top:12px">${list.length} Produkte für ${fd.plan.days.length} ${fd.plan.days.length === 1 ? 'Tag' : 'Tage'} · ${done} abgehakt. Tippe auf ein Produkt für Details${store === 'rewe' ? ' und Fotos' : ''}.</p>`;
+    <div class="card shop-sum"><div><b>${done} / ${list.length}</b><span class="muted small"> Produkte im Korb</span></div>
+      <div class="progress"><div style="width:${list.length ? done / list.length * 100 : 0}%"></div></div>
+      <a class="btn ghost block center mt8" href="https://maps.apple.com/?q=${storeName(store)}" target="_blank" rel="noopener">📍 Nächsten ${storeName(store)} in Karten zeigen</a></div>
+    <p class="muted small">Für ${fd.plan.days.length} ${fd.plan.days.length === 1 ? 'Tag' : 'Tage'}. Tippe auf ein Produkt für Details${store === 'rewe' ? ' und Fotos' : ''}.</p>`;
   for (const aisle of AISLES) {
     const items = list.filter(x => ING[x.id].aisle === aisle);
     if (!items.length) continue;
@@ -388,14 +440,14 @@ function productSheet(id) {
 function viewRecipes() {
   const flt = ui.recipeFilter;
   let h = `<div class="chips">${[['alle', 'Alle'], ...Object.entries(MEAL_TYPES)].map(([k, l]) =>
-    `<button class="chip${flt === k ? ' on' : ''}" data-action="food-filter" data-k="${k}">${l}</button>`).join('')}</div>`;
-  RECIPES.filter(r => flt === 'alle' || r.type === flt).forEach(r => {
+    `<button class="chip${flt === k ? ' on' : ''}" data-action="food-filter" data-k="${k}">${l}</button>`).join('')}</div><div class="rgrid">`;
+  RECIPES.filter(r => flt === 'alle' || fits(r, flt)).forEach(r => {
     const m = recipeMacros(r);
-    h += `<button class="card row-link" data-action="food-recipe" data-id="${r.id}" data-f="1"><div>
-      <div class="meal-slot">${MEAL_TYPES[r.type]} · ${r.min} Min.</div><h3>${esc(r.name)}</h3>
-      <div class="muted small">${fmt(m.k, 0)} kcal · ${fmt(m.p, 0)} g Eiweiß · ${fmt(m.c, 0)} g KH · ${fmt(m.f, 0)} g Fett</div></div><span class="chev">›</span></button>`;
+    h += `<button class="rcard" data-action="food-recipe" data-id="${r.id}" data-f="1">${cover(r)}
+      <div class="rcard-body"><span class="meal-slot">${MEAL_TYPES[r.type]} · ${r.min} Min.</span><b>${esc(r.name)}</b>
+      <span class="muted small">${fmt(m.k, 0)} kcal · ${fmt(m.p, 0)} g Eiweiß</span></div></button>`;
   });
-  return h;
+  return h + '</div>';
 }
 
 function viewRecipe(id, f = 1) {
@@ -403,14 +455,15 @@ function viewRecipe(id, f = 1) {
   if (!r) { ui.sub = null; return view(); }
   const m = recipeMacros(r, f);
   const opts = [...new Set([1, 1.5, 2, f])].sort((a, b) => a - b);
-  return backBtn() + `<div class="meal-slot">${MEAL_TYPES[r.type]} · ${r.min} Min.</div><h1>${esc(r.name)}</h1>
+  return backBtn() + cover(r, 'big') + `<div class="meal-slot" style="margin-top:14px">${MEAL_TYPES[r.type]} · ${r.min} Min.</div><h1>${esc(r.name)}</h1>
     <div class="seg">${opts.map(v => `<button class="${v === f ? 'on' : ''}" data-action="food-portion" data-f="${v}">${fmtFactor(v)}</button>`).join('')}</div>
     <div class="tiles four"><div class="tile"><b>${fmt(m.k, 0)}</b><span>kcal</span></div><div class="tile"><b>${fmt(m.p, 0)} g</b><span>Eiweiß</span></div>
       <div class="tile"><b>${fmt(m.c, 0)} g</b><span>Kohlenh.</span></div><div class="tile"><b>${fmt(m.f, 0)} g</b><span>Fett</span></div></div>
     <h2>Zutaten</h2><div class="card">${r.ing.map(([iid, g]) =>
       `<button class="ing-row" data-action="food-product" data-id="${iid}"><span>${esc(ING[iid].n)}</span><b>${fmtAmt(iid, g * f)}</b></button>`).join('')}
       <p class="explain">Dazu: Salz, Pfeffer und Gewürze nach Geschmack.</p></div>
-    <h2>Zubereitung</h2><div class="card"><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`;
+    <h2>Zubereitung</h2><div class="card"><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
+    <button class="btn block" data-action="diary-add-recipe" data-id="${r.id}" data-f="${f}">＋ Als gegessen eintragen</button>`;
 }
 
 // ---------- Aktionen ----------
@@ -419,6 +472,7 @@ function foodAction(a, d) {
   switch (a) {
     case 'food-tab': ui.tab = 'food'; ui.sub = null; ui.foodTab = d.t; render(); window.scrollTo(0, 0); break;
     case 'food-prof': fd.profile[d.k] = d.v; save(); render(); break;
+    case 'food-rhythm': fd.rhythm[d.k] = d.v === 'true' ? true : d.v === 'false' ? false : d.v; save(); render(); break;
     case 'food-days': fd.days = +d.n; save(); render(); break;
     case 'food-gen':
       if (fd.plan && !confirm('Neuen Plan erstellen? Der bisherige Plan und die Haken auf der Einkaufsliste werden ersetzt.')) return;
@@ -427,7 +481,7 @@ function foodAction(a, d) {
     case 'food-swap': {
       const day = fd.plan.days[+d.d], ml = day.meals[+d.m];
       const others = day.meals.map(x => x.id);
-      const cands = RECIPES.filter(r => r.type === ml.type && !others.includes(r.id));
+      const cands = RECIPES.filter(r => fits(r, ml.type) && !others.includes(r.id));
       if (!cands.length) { toast('Keine Alternative vorhanden'); return; }
       ml.id = cands[Math.floor(Math.random() * cands.length)].id;
       scaleDay(day.meals, targets());
@@ -441,6 +495,7 @@ function foodAction(a, d) {
     case 'food-check': fd.checked[d.id] = !fd.checked[d.id]; save(); render(); break;
     case 'food-uncheck': fd.checked = {}; save(); render(); break;
     case 'food-product': productSheet(d.id); break;
+    default: if (typeof diaryAction === 'function') diaryAction(a, d);
   }
 }
 
