@@ -209,7 +209,7 @@ function localItems(q) {
     if (e.item && !seen.has(e.item.name)) { seen.add(e.item.name); recent.push({ ...e.item, lastAmount: e.amount, recent: true }); }
   }));
   const custom = fd.custom.map(c => ({ ...c, mode: 'portion', src: 'custom' }));
-  const recipes = RECIPES.map(r => ({ emoji: r.emoji, name: r.name, unitLabel: 'Portion (Rezept)', mode: 'portion', per: recipeMacros(r), src: 'recipe' }));
+  const recipes = ALL().map(r => ({ emoji: r.emoji, name: r.name, unitLabel: 'Portion (Rezept)', mode: 'portion', per: recipeMacros(r), src: 'recipe' }));
   const ings = Object.values(ING).map(i => ({ emoji: '', name: i.n, mode: 'grams', per: { k: i.k, p: i.p, c: i.c, f: i.f }, serving: i.piece || 100, src: 'ing' }));
   if (!s) return recent.slice(0, 12);
   const match = it => (it.name + ' ' + (it.tags || '')).toLowerCase().includes(s);

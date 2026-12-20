@@ -44,6 +44,35 @@ const ING = {
   erdnussbutter:{ n: 'Erdnussmus / Erdnusscreme', k: 610, p: 25, c: 12, f: 50, pack: 350, packL: 'Glas (≈ 350 g)', aisle: 'Nüsse & Aufstriche', s: 'erdnusscreme', keep: true, tip: 'am besten „100 % Erdnüsse“' },
   honig:        { n: 'Honig', k: 304, p: 0.3, c: 80, f: 0, pack: 500, packL: '500-g-Glas', aisle: 'Frühstück & Müsli', s: 'honig', keep: true },
   oel:          { n: 'Olivenöl', k: 884, p: 0, c: 0, f: 100, pack: 460, packL: 'Flasche 500 ml', unit: 'ml', aisle: 'Öl & Backen', s: 'olivenöl', keep: true },
+
+  // Erweiterung – alles Standardsortiment bei REWE und PENNY
+  joghurt:      { n: 'Naturjoghurt 1,5 %', k: 48, p: 4.3, c: 5, f: 1.5, pack: 500, packL: '500-g-Becher', aisle: 'Kühlregal', s: 'naturjoghurt 1,5', tip: 'ungesüßt' },
+  frischkaese:  { n: 'Frischkäse light', k: 110, p: 9, c: 4, f: 6, pack: 200, packL: '200-g-Packung', aisle: 'Kühlregal', s: 'frischkäse leicht', tip: '„leicht“ oder „light“' },
+  feta:         { n: 'Feta / Hirtenkäse light', k: 175, p: 20, c: 1, f: 10, pack: 200, packL: '200-g-Packung', aisle: 'Kühlregal', s: 'feta leicht', tip: 'normaler Feta geht auch (mehr Fett)' },
+  gouda:        { n: 'Gouda light in Scheiben', k: 270, p: 30, c: 0, f: 16, pack: 150, packL: '150-g-Packung', piece: 20, pieceL: 'Scheibe', pieceP: 'Scheiben', aisle: 'Kühlregal', s: 'gouda leicht scheiben' },
+  schinken:     { n: 'Putenbrust-Aufschnitt', k: 100, p: 20, c: 1, f: 1.5, pack: 100, packL: '100-g-Packung', aisle: 'Kühlregal', s: 'putenbrust aufschnitt', tip: 'oder Kochschinken, möglichst mager' },
+  hummus:       { n: 'Hummus', k: 280, p: 7, c: 12, f: 22, pack: 200, packL: '200-g-Becher', aisle: 'Kühlregal', s: 'hummus' },
+  gnocchi:      { n: 'Gnocchi (Kühlregal)', k: 150, p: 3.5, c: 33, f: 0.5, pack: 500, packL: '500-g-Packung', aisle: 'Kühlregal', s: 'gnocchi', keep: true },
+  putenbrust:   { n: 'Putenbrust / Putenschnitzel', k: 105, p: 24, c: 0, f: 1, pack: 400, packL: '400-g-Packung', aisle: 'Fleisch', s: 'putenschnitzel' },
+  rinderhack:   { n: 'Rinderhackfleisch (mager)', k: 135, p: 21, c: 0, f: 5.5, pack: 400, packL: '400-g-Packung', aisle: 'Fleisch', s: 'rinderhackfleisch', tip: 'am besten „mager“ oder 5 % Fett; normales Hack hat deutlich mehr Fett' },
+  garnelen:     { n: 'Garnelen (TK, roh)', k: 70, p: 16, c: 0.5, f: 0.8, pack: 250, packL: 'TK-Packung 250 g', aisle: 'Tiefkühl', s: 'garnelen tiefgefroren', keep: true },
+  seelachs:     { n: 'Alaska-Seelachsfilet (TK)', k: 75, p: 17, c: 0, f: 0.8, pack: 400, packL: 'TK-Packung 400 g', aisle: 'Tiefkühl', s: 'alaska seelachs filet', keep: true },
+  erbsen:       { n: 'Erbsen (TK)', k: 80, p: 6, c: 11, f: 0.5, pack: 450, packL: 'TK-Beutel 450 g', aisle: 'Tiefkühl', s: 'erbsen tiefgefroren', keep: true },
+  pfannengemuese:{ n: 'Gemüsemischung (TK)', k: 40, p: 2, c: 5, f: 0.5, pack: 750, packL: 'TK-Beutel 750 g', aisle: 'Tiefkühl', s: 'gemüsemischung tiefgefroren', keep: true, tip: 'z. B. Asia-, Wok- oder Kaisergemüse' },
+  tomaten_d:    { n: 'Gehackte Tomaten (Dose)', k: 22, p: 1.2, c: 3.5, f: 0.2, pack: 400, packL: 'Dose 400 g', aisle: 'Konserven', s: 'tomaten gehackt dose', keep: true },
+  kichererbsen: { n: 'Kichererbsen (Dose)', k: 120, p: 7, c: 16, f: 2.5, pack: 240, packL: 'Dose (240 g abgetropft)', aisle: 'Konserven', s: 'kichererbsen dose', keep: true },
+  couscous:     { n: 'Couscous', k: 355, p: 12, c: 70, f: 2, pack: 500, packL: '500-g-Packung', aisle: 'Reis & Nudeln', s: 'couscous', keep: true, tip: 'Mengen sind Trockengewicht' },
+  toast:        { n: 'Vollkorntoast', k: 245, p: 9, c: 42, f: 3.5, pack: 500, packL: '500-g-Packung', piece: 25, pieceL: 'Scheibe', pieceP: 'Scheiben', aisle: 'Brot', s: 'vollkorntoast', keep: true },
+  broetchen:    { n: 'Vollkornbrötchen (Aufback)', k: 250, p: 9, c: 46, f: 2.5, pack: 360, packL: 'Packung (6 Stück)', piece: 60, pieceL: 'Brötchen', pieceP: 'Brötchen', aisle: 'Brot', s: 'vollkornbrötchen aufbacken', keep: true },
+  reiswaffeln:  { n: 'Reiswaffeln', k: 385, p: 8, c: 81, f: 3, pack: 100, packL: '100-g-Packung', piece: 8, pieceL: 'Reiswaffel', pieceP: 'Reiswaffeln', aisle: 'Frühstück & Müsli', s: 'reiswaffeln', keep: true },
+  kakao:        { n: 'Backkakao (ungesüßt)', k: 350, p: 20, c: 11, f: 21, pack: 125, packL: '125-g-Dose', aisle: 'Öl & Backen', s: 'backkakao', keep: true },
+  sojasauce:    { n: 'Sojasauce', k: 60, p: 8, c: 6, f: 0, pack: 150, packL: 'Flasche 150 ml', unit: 'ml', aisle: 'Asia & International', s: 'sojasauce', keep: true },
+  zucchini:     { n: 'Zucchini', k: 19, p: 1.6, c: 2, f: 0.4, pack: 250, packL: 'Stück (lose)', piece: 250, pieceL: 'Zucchini', pieceP: 'Zucchini', aisle: 'Obst & Gemüse', s: 'zucchini' },
+  champignons:  { n: 'Champignons (braun)', k: 22, p: 3, c: 0.5, f: 0.3, pack: 250, packL: '250-g-Schale', aisle: 'Obst & Gemüse', s: 'champignons' },
+  moehren:      { n: 'Möhren', k: 36, p: 0.9, c: 7, f: 0.2, pack: 1000, packL: '1-kg-Beutel', piece: 80, pieceL: 'Möhre', pieceP: 'Möhren', aisle: 'Obst & Gemüse', s: 'möhren', keep: true },
+  salat:        { n: 'Salatmischung (Beutel)', k: 18, p: 1.3, c: 2, f: 0.3, pack: 150, packL: '150-g-Beutel', aisle: 'Obst & Gemüse', s: 'salatmischung', tip: 'oder Rucola, Feldsalat – schnell verbrauchen' },
+  avocado:      { n: 'Avocado', k: 160, p: 2, c: 2, f: 15, pack: 170, packL: 'Stück (lose)', piece: 170, pieceL: 'Avocado', pieceP: 'Avocados', aisle: 'Obst & Gemüse', s: 'avocado' },
+  suesskartoffel:{ n: 'Süßkartoffeln', k: 86, p: 1.6, c: 20, f: 0.1, pack: 1000, packL: '1-kg-Beutel', aisle: 'Obst & Gemüse', s: 'süßkartoffeln', keep: true, tip: 'oft auch lose' },
 };
 
 const MEAL_TYPES = { fruehstueck: 'Frühstück', klein: 'Kleinigkeit', haupt: 'Warm', snack: 'Snack' };
@@ -125,17 +154,205 @@ const RECIPES = [
   { id: 'apfelmandel', name: 'Apfel & Mandeln', emoji: '🍎', type: 'snack', min: 1,
     ing: [['apfel', 150], ['mandeln', 25]],
     steps: ['Apfel in Spalten schneiden und mit den Mandeln essen.'] },
+
+  // ---------- Erweiterung: Frühstück ----------
+  { id: 'pancakes', name: 'Protein-Pancakes mit Beeren', emoji: '🥞', type: 'fruehstueck', min: 15,
+    ing: [['haferflocken', 60], ['eier', 120], ['magerquark', 150], ['banane', 120], ['beeren', 100], ['oel', 5]],
+    steps: ['Haferflocken, Eier, Quark und die halbe Banane pürieren oder mit der Gabel gut verrühren.', 'In wenig Öl kleine Pancakes bei mittlerer Hitze von beiden Seiten je 2 Minuten backen.', 'Mit Beeren und der restlichen Banane servieren.'] },
+  { id: 'schokooats', name: 'Schoko-Porridge mit Banane', emoji: '🍫', type: 'fruehstueck', min: 10,
+    ing: [['haferflocken', 60], ['milch', 250], ['kakao', 10], ['magerquark', 150], ['banane', 120]],
+    steps: ['Haferflocken mit Milch und Kakao aufkochen und 3–4 Minuten quellen lassen.', 'Quark unterrühren.', 'Mit Bananenscheiben toppen.'] },
+  { id: 'apfelporridge', name: 'Apfel-Zimt-Porridge', emoji: '🍏', type: 'fruehstueck', min: 10,
+    ing: [['haferflocken', 60], ['milch', 200], ['skyr', 150], ['apfel', 150], ['mandeln', 10]],
+    steps: ['Apfel klein würfeln und mit Haferflocken, Milch und 1 TL Zimt aufkochen.', '3–4 Minuten quellen lassen, dann den Skyr unterrühren.', 'Mit gehackten Mandeln bestreuen.'] },
+  { id: 'toastei', name: 'Vollkorntoast mit Rührei & Putenbrust', emoji: '🍞', type: 'fruehstueck', also: ['klein'], min: 10,
+    ing: [['toast', 75], ['eier', 180], ['schinken', 50], ['tomaten', 100], ['oel', 5]],
+    steps: ['Toast rösten.', 'Eier verquirlen, salzen, pfeffern und im Öl zu Rührei stocken lassen.', 'Toast mit Putenbrust und Rührei belegen, Tomaten dazu.'] },
+  { id: 'joghurtmuesli', name: 'Joghurt-Müsli mit Apfel', emoji: '🥛', type: 'fruehstueck', min: 5,
+    ing: [['joghurt', 200], ['magerquark', 100], ['haferflocken', 50], ['apfel', 150], ['mandeln', 10], ['honig', 10]],
+    steps: ['Joghurt und Quark glatt rühren.', 'Apfel klein schneiden.', 'Mit Haferflocken, Apfel und Mandeln mischen und mit Honig süßen.'] },
+  { id: 'broetchenfrueh', name: 'Vollkornbrötchen mit Frischkäse & Putenbrust', emoji: '🥯', type: 'fruehstueck', also: ['klein'], min: 15,
+    ing: [['broetchen', 120], ['frischkaese', 40], ['schinken', 60], ['gurke', 80], ['tomaten', 60]],
+    steps: ['Brötchen nach Packungsanweisung aufbacken.', 'Mit Frischkäse bestreichen und mit Putenbrust, Gurke und Tomate belegen.'] },
+  { id: 'fetaomelett', name: 'Spinat-Feta-Omelett mit Toast', emoji: '🧀', type: 'fruehstueck', min: 10,
+    ing: [['eier', 180], ['spinat', 100], ['feta', 40], ['toast', 50], ['oel', 5]],
+    steps: ['Spinat im Öl antauen lassen.', 'Eier verquirlen, darübergießen und den Feta darüberbröseln.', 'Bei geschlossenem Deckel stocken lassen und mit Toast essen.'] },
+  { id: 'avocadobrot', name: 'Avocado-Ei-Brot', emoji: '🥑', type: 'fruehstueck', also: ['klein'], min: 10,
+    ing: [['brot', 100], ['avocado', 85], ['eier', 120], ['tomaten', 60]],
+    steps: ['Eier 8 Minuten kochen.', 'Avocado mit Salz, Pfeffer und etwas Zitrone zerdrücken und aufs Brot streichen.', 'Mit Ei- und Tomatenscheiben belegen.'] },
+
+  // ---------- Erweiterung: Kleinigkeiten für mittags ----------
+  { id: 'putenwrap', name: 'Puten-Frischkäse-Wrap', emoji: '🌯', type: 'klein', min: 5,
+    ing: [['wraps', 124], ['schinken', 100], ['frischkaese', 40], ['salat', 30], ['tomaten', 80], ['gurke', 60]],
+    steps: ['Wraps mit Frischkäse bestreichen.', 'Mit Salat, Putenbrust, Tomaten und Gurke belegen.', 'Fest einrollen und halbieren – gut zum Mitnehmen.'] },
+  { id: 'couscoussalat', name: 'Couscous-Salat mit Feta & Kichererbsen', emoji: '🥗', type: 'klein', min: 15,
+    ing: [['couscous', 70], ['kichererbsen', 100], ['feta', 60], ['gurke', 100], ['tomaten', 100], ['paprika', 80], ['oel', 5]],
+    steps: ['Couscous mit der gleichen Menge kochendem Salzwasser übergießen und 5 Minuten quellen lassen.', 'Gemüse würfeln, Kichererbsen abspülen.', 'Alles mischen, Feta darüberbröseln und mit Öl, Zitrone, Salz und Pfeffer abschmecken.'] },
+  { id: 'nudelsalat', name: 'Protein-Nudelsalat', emoji: '🥙', type: 'klein', min: 20,
+    ing: [['nudeln', 70], ['schinken', 80], ['erbsen', 80], ['mais', 50], ['paprika', 80], ['joghurt', 100]],
+    steps: ['Nudeln kochen, Erbsen in den letzten 2 Minuten mitgaren, abschrecken.', 'Putenbrust und Paprika klein schneiden.', 'Joghurt mit Salz, Pfeffer und 1 TL Senf verrühren und alles mischen. Hält sich 2 Tage im Kühlschrank.'] },
+  { id: 'eiersalat', name: 'Eiersalat-Brot', emoji: '🥚', type: 'klein', min: 15,
+    ing: [['eier', 180], ['joghurt', 60], ['brot', 100], ['gurke', 80]],
+    steps: ['Eier hart kochen, pellen und hacken.', 'Mit Joghurt, Senf, Salz und Pfeffer verrühren (statt Mayo).', 'Auf das Brot geben, Gurkenscheiben dazu.'] },
+  { id: 'haehnchensalat', name: 'Hähnchen-Salat-Bowl', emoji: '🥬', type: 'klein', min: 15,
+    ing: [['haehnchen', 150], ['salat', 60], ['tomaten', 100], ['gurke', 100], ['mais', 50], ['feta', 30], ['oel', 10]],
+    steps: ['Hähnchen würzen und in der Hälfte des Öls braten (oder abends mehr braten und kalt mitnehmen).', 'Salat, Tomaten, Gurke und Mais in eine Schüssel geben.', 'Hähnchen in Streifen und Feta darauf, mit restlichem Öl, Essig, Salz und Pfeffer anmachen.'] },
+  { id: 'hummusbrot', name: 'Hummus-Brot mit Ei', emoji: '🫓', type: 'klein', min: 10,
+    ing: [['brot', 100], ['hummus', 50], ['eier', 120], ['gurke', 80], ['tomaten', 60]],
+    steps: ['Eier hart kochen.', 'Brot mit Hummus bestreichen.', 'Mit Ei, Gurke und Tomate belegen.'] },
+  { id: 'kaesetoast', name: 'Schinken-Käse-Toast', emoji: '🥪', type: 'klein', min: 10,
+    ing: [['toast', 100], ['schinken', 60], ['gouda', 40], ['tomaten', 80]],
+    steps: ['Toastscheiben mit Putenbrust, Tomatenscheiben und Käse belegen.', 'Im Sandwichmaker, in der Pfanne oder im Ofen (200 °C, 6–8 Min.) überbacken.'] },
+  { id: 'thunfischbroetchen', name: 'Thunfisch-Brötchen', emoji: '🐟', type: 'klein', min: 10,
+    ing: [['broetchen', 120], ['thunfisch', 150], ['skyr', 40], ['mais', 40], ['salat', 20]],
+    steps: ['Brötchen aufbacken.', 'Thunfisch mit Skyr, Mais, Salz und Pfeffer verrühren.', 'Brötchen mit Salat und Thunfischcreme füllen.'] },
+  { id: 'quarkdip', name: 'Gemüsesticks mit Kräuterquark & Brot', emoji: '🥕', type: 'klein', also: ['snack'], min: 10,
+    ing: [['magerquark', 250], ['moehren', 150], ['paprika', 100], ['gurke', 100], ['brot', 50]],
+    steps: ['Quark mit etwas Wasser, Salz, Pfeffer und Kräutern cremig rühren.', 'Möhren, Paprika und Gurke in Sticks schneiden.', 'Mit dem Brot zum Dippen essen.'] },
+  { id: 'caprese', name: 'Tomate-Mozzarella mit Putenbrust & Brot', emoji: '🍅', type: 'klein', min: 5,
+    ing: [['mozzarella', 125], ['tomaten', 200], ['schinken', 50], ['salat', 30], ['brot', 50]],
+    steps: ['Tomaten und Mozzarella in Scheiben schneiden.', 'Mit Salat und Putenbrust anrichten, mit Salz, Pfeffer und Balsamico würzen.', 'Brot dazu.'] },
+  { id: 'huettenbowl', name: 'Hüttenkäse-Bowl mit Avocado', emoji: '🥒', type: 'klein', min: 5,
+    ing: [['huettenkaese', 200], ['avocado', 85], ['tomaten', 100], ['gurke', 80], ['brot', 50]],
+    steps: ['Avocado, Tomaten und Gurke würfeln.', 'Auf den körnigen Frischkäse geben, salzen und pfeffern.', 'Brot dazu.'] },
+
+  // ---------- Erweiterung: Warm ----------
+  { id: 'bolognese', name: 'Bolognese mit Vollkornnudeln', emoji: '🍝', type: 'haupt', min: 30,
+    ing: [['nudeln', 100], ['rinderhack', 150], ['tomaten_d', 200], ['moehren', 80], ['zwiebel', 60], ['oel', 5]],
+    steps: ['Nudeln kochen.', 'Zwiebel und Möhre fein würfeln, Hack im Öl krümelig braten.', 'Gemüse kurz mitbraten, Tomaten dazu, mit Salz, Pfeffer und Oregano 15 Minuten köcheln.', 'Mit den Nudeln servieren.'] },
+  { id: 'chilicarne', name: 'Chili con Carne mit Reis', emoji: '🌶️', type: 'haupt', min: 30,
+    ing: [['rinderhack', 150], ['kidney', 125], ['mais', 70], ['tomaten_d', 200], ['paprika', 100], ['zwiebel', 60], ['reis', 60]],
+    steps: ['Reis kochen.', 'Hack ohne Fett krümelig anbraten, gewürfelte Zwiebel und Paprika mitbraten.', 'Tomaten, Bohnen und Mais dazu, mit Chili, Kreuzkümmel, Paprikapulver und Salz 15 Minuten köcheln.', 'Mit dem Reis servieren.'] },
+  { id: 'curryhaehnchen', name: 'Hähnchen-Curry mit Reis', emoji: '🍛', type: 'haupt', min: 25,
+    ing: [['haehnchen', 180], ['kokosmilch', 100], ['pfannengemuese', 200], ['reis', 75], ['oel', 5]],
+    steps: ['Reis kochen.', 'Hähnchen in Würfel schneiden und im Öl anbraten, 1–2 TL Currypulver kurz mitrösten.', 'Gemüse und Kokosmilch dazugeben und 8 Minuten köcheln.', 'Salzen und mit dem Reis servieren.'] },
+  { id: 'garnelenreis', name: 'Garnelen-Gemüse-Reispfanne', emoji: '🍤', type: 'haupt', min: 20,
+    ing: [['garnelen', 200], ['pfannengemuese', 250], ['reis', 80], ['sojasauce', 15], ['oel', 10]],
+    steps: ['Reis kochen (oder Reis vom Vortag nehmen).', 'Garnelen auftauen und im Öl 3 Minuten braten, herausnehmen.', 'Gemüse in der Pfanne 5 Minuten braten, Reis und Garnelen dazu.', 'Mit Sojasauce abschmecken.'] },
+  { id: 'seelachs', name: 'Seelachs mit Kartoffeln & Erbsen', emoji: '🐠', type: 'haupt', min: 25,
+    ing: [['seelachs', 200], ['kartoffeln', 350], ['erbsen', 150], ['oel', 10]],
+    steps: ['Kartoffeln kochen.', 'Seelachs (aufgetaut) salzen, pfeffern und im Öl je Seite 3–4 Minuten braten.', 'Erbsen in wenig Wasser 4 Minuten garen.', 'Mit Zitrone servieren.'] },
+  { id: 'geschnetzeltes', name: 'Puten-Champignon-Geschnetzeltes mit Reis', emoji: '🍄', type: 'haupt', min: 25,
+    ing: [['putenbrust', 180], ['champignons', 200], ['frischkaese', 40], ['zwiebel', 60], ['reis', 70], ['oel', 5]],
+    steps: ['Reis kochen.', 'Pute in Streifen schneiden und im Öl scharf anbraten, herausnehmen.', 'Zwiebel und Champignons in der Pfanne braten.', 'Frischkäse und 100 ml Wasser einrühren, Fleisch zurück in die Pfanne, mit Salz, Pfeffer und Paprika würzen.'] },
+  { id: 'ofengemuese', name: 'Ofengemüse mit Feta & Kichererbsen', emoji: '🫑', type: 'haupt', min: 35,
+    ing: [['kartoffeln', 200], ['zucchini', 200], ['paprika', 160], ['kichererbsen', 130], ['feta', 80], ['oel', 10]],
+    steps: ['Ofen auf 200 °C vorheizen.', 'Kartoffeln, Zucchini und Paprika in Stücke schneiden, mit Kichererbsen, Öl, Salz und Kräutern mischen.', 'Auf dem Blech 25 Minuten backen, dann Feta darüberbröseln und 5 Minuten weiterbacken.'] },
+  { id: 'gnocchipfanne', name: 'Gnocchi-Hähnchen-Pfanne', emoji: '🥘', type: 'haupt', min: 20,
+    ing: [['gnocchi', 250], ['haehnchen', 150], ['tomaten', 150], ['spinat', 100], ['mozzarella', 40], ['oel', 10]],
+    steps: ['Hähnchen würfeln und in der Hälfte des Öls braten, herausnehmen.', 'Gnocchi im restlichen Öl goldbraun braten.', 'Tomaten und Spinat dazu, bis der Spinat zusammenfällt.', 'Hähnchen zurück in die Pfanne, Mozzarella darüber zupfen und schmelzen lassen.'] },
+  { id: 'burritobowl', name: 'Burrito-Bowl mit Hack', emoji: '🌮', type: 'haupt', min: 25,
+    ing: [['reis', 70], ['rinderhack', 120], ['kidney', 100], ['mais', 60], ['paprika', 80], ['salat', 40], ['joghurt', 50]],
+    steps: ['Reis kochen.', 'Hack anbraten und mit Paprikapulver, Kreuzkümmel und Salz würzen, Bohnen kurz mit erwärmen.', 'Reis, Hack, Mais, Paprika und Salat in einer Schüssel anrichten.', 'Mit einem Klecks Joghurt toppen.'] },
+  { id: 'blech', name: 'Hähnchen-Kartoffel-Blech', emoji: '🍗', type: 'haupt', min: 40,
+    ing: [['haehnchen', 180], ['kartoffeln', 350], ['moehren', 150], ['zucchini', 150], ['oel', 10]],
+    steps: ['Ofen auf 200 °C vorheizen.', 'Kartoffeln und Möhren in Stücke schneiden, mit der Hälfte des Öls und Salz 15 Minuten backen.', 'Hähnchen und Zucchini würzen, mit dem restlichen Öl dazugeben und 20 Minuten weiterbacken.'] },
+  { id: 'suesskartoffel', name: 'Süßkartoffel mit Hähnchen & Kräuterquark', emoji: '🍠', type: 'haupt', min: 35,
+    ing: [['suesskartoffel', 350], ['haehnchen', 150], ['magerquark', 150], ['salat', 40], ['oel', 5]],
+    steps: ['Süßkartoffel halbieren und bei 200 °C ca. 30 Minuten backen.', 'Hähnchen würzen und im Öl braten.', 'Quark mit Salz, Pfeffer und Kräutern verrühren.', 'Mit Salat anrichten.'] },
+  { id: 'frikadellen', name: 'Frikadellen mit Kartoffelpüree & Erbsen', emoji: '🧆', type: 'haupt', min: 35,
+    ing: [['rinderhack', 180], ['eier', 30], ['haferflocken', 15], ['zwiebel', 40], ['kartoffeln', 350], ['milch', 80], ['erbsen', 100], ['oel', 5]],
+    steps: ['Kartoffeln schälen und 20 Minuten kochen, mit der warmen Milch zu Püree stampfen.', 'Hack mit Ei, Haferflocken, fein gehackter Zwiebel, Salz, Pfeffer und Senf verkneten, Frikadellen formen.', 'Im Öl je Seite 4–5 Minuten braten.', 'Erbsen garen und alles anrichten.'] },
+  { id: 'wrappizza', name: 'Wrap-Pizza mit Hähnchen', emoji: '🍕', type: 'haupt', min: 20,
+    ing: [['wraps', 124], ['tomaten_p', 80], ['haehnchen', 120], ['mozzarella', 60], ['paprika', 80], ['champignons', 80]],
+    steps: ['Ofen auf 220 °C vorheizen, Hähnchen in dünne Streifen schneiden und kurz anbraten.', 'Wraps mit passierten Tomaten bestreichen, mit Oregano und Salz würzen.', 'Mit Hähnchen, Paprika, Champignons und Mozzarella belegen.', '8–10 Minuten backen, bis der Rand knusprig ist.'] },
+  { id: 'eierreis', name: 'Gebratener Reis mit Ei & Gemüse', emoji: '🍚', type: 'haupt', min: 20,
+    ing: [['reis', 80], ['eier', 180], ['erbsen', 100], ['moehren', 80], ['schinken', 60], ['sojasauce', 15], ['oel', 10]],
+    steps: ['Reis kochen und abkühlen lassen (am besten Reis vom Vortag).', 'Möhren würfeln und mit den Erbsen im Öl 4 Minuten braten.', 'Reis und gewürfelte Putenbrust dazu, kräftig anbraten.', 'Eier darüber verquirlen, unterrühren bis sie stocken, mit Sojasauce würzen.'] },
+  { id: 'putenschnitzel', name: 'Putenschnitzel mit Kartoffeln & Brokkoli', emoji: '🥩', type: 'haupt', min: 25,
+    ing: [['putenbrust', 200], ['kartoffeln', 300], ['brokkoli', 200], ['oel', 10]],
+    steps: ['Kartoffeln kochen.', 'Schnitzel salzen, pfeffern und im Öl je Seite 3–4 Minuten braten.', 'Brokkoli dämpfen und alles zusammen anrichten.'] },
+  { id: 'linsenbolo', name: 'Linsen-Bolognese (vegetarisch)', emoji: '🫘', type: 'haupt', min: 25,
+    ing: [['linsen', 70], ['nudeln', 80], ['tomaten_d', 250], ['moehren', 80], ['zwiebel', 60], ['feta', 30], ['oel', 5]],
+    steps: ['Nudeln kochen.', 'Zwiebel und Möhre fein würfeln und im Öl anschwitzen.', 'Linsen, Tomaten und 150 ml Wasser dazu, 12–15 Minuten köcheln, mit Salz, Pfeffer und Oregano würzen.', 'Mit den Nudeln servieren und Feta darüberbröseln.'] },
+  { id: 'lachspasta', name: 'Lachs-Spinat-Pasta', emoji: '🍜', type: 'haupt', min: 25,
+    ing: [['nudeln', 100], ['lachs', 125], ['spinat', 150], ['frischkaese', 40]],
+    steps: ['Nudeln kochen.', 'Lachs (aufgetaut) würfeln und in einer Pfanne 3–4 Minuten braten.', 'Spinat dazu, mit Frischkäse und einem Schuss Nudelwasser zu einer Soße rühren.', 'Mit Salz, Pfeffer und Zitrone abschmecken und mit den Nudeln mischen.'] },
+  { id: 'gyros', name: 'Hähnchen-Gyros mit Tzatziki & Reis', emoji: '🥙', type: 'haupt', min: 25,
+    ing: [['haehnchen', 180], ['reis', 70], ['joghurt', 100], ['gurke', 100], ['zwiebel', 40], ['salat', 40], ['oel', 10]],
+    steps: ['Reis kochen.', 'Hähnchen in Streifen schneiden, mit Gyrosgewürz (oder Paprika, Oregano, Knoblauch) würzen und mit Zwiebelringen im Öl braten.', 'Für das Tzatziki die halbe Gurke raspeln und mit Joghurt, Salz und Knoblauch verrühren.', 'Mit Reis, Salat und restlicher Gurke anrichten.'] },
+
+  // ---------- Erweiterung: Snacks ----------
+  { id: 'reiswaffelsnack', name: 'Reiswaffeln mit Frischkäse & Putenbrust', emoji: '🍘', type: 'snack', min: 3,
+    ing: [['reiswaffeln', 24], ['frischkaese', 30], ['schinken', 50]],
+    steps: ['Reiswaffeln mit Frischkäse bestreichen und mit Putenbrust belegen.'] },
+  { id: 'joghurtbeeren', name: 'Joghurt-Quark mit Beeren', emoji: '🍇', type: 'snack', min: 2,
+    ing: [['joghurt', 150], ['magerquark', 150], ['beeren', 100]],
+    steps: ['Joghurt und Quark verrühren und die Beeren darübergeben.'] },
+  { id: 'eiersnack', name: 'Zwei Eier mit Gemüsesticks', emoji: '🥚', type: 'snack', min: 10,
+    ing: [['eier', 120], ['moehren', 100], ['paprika', 80]],
+    steps: ['Eier hart kochen (gut auf Vorrat für mehrere Tage).', 'Möhren und Paprika in Sticks schneiden.'] },
+  { id: 'schokoquark', name: 'Schoko-Quark', emoji: '🍫', type: 'snack', min: 3,
+    ing: [['magerquark', 250], ['kakao', 8], ['milch', 50], ['honig', 10]],
+    steps: ['Quark mit Milch, Kakao und Honig cremig rühren – schmeckt wie Pudding.'] },
+  { id: 'hummussticks', name: 'Hummus mit Gemüsesticks', emoji: '🥕', type: 'snack', min: 5,
+    ing: [['hummus', 60], ['moehren', 120], ['gurke', 100], ['paprika', 80]],
+    steps: ['Gemüse in Sticks schneiden und in den Hummus dippen.'] },
+  { id: 'kakaoshake', name: 'Kakao-Quark-Shake', emoji: '🥤', type: 'snack', min: 3,
+    ing: [['milch', 300], ['magerquark', 150], ['kakao', 8], ['honig', 10]],
+    steps: ['Alles in einen Mixer oder Shaker geben und gut mixen.'] },
+  { id: 'erdnusstoast', name: 'Erdnuss-Bananen-Toast', emoji: '🍌', type: 'snack', min: 3,
+    ing: [['toast', 50], ['erdnussbutter', 15], ['banane', 60]],
+    steps: ['Toast rösten, mit Erdnussmus bestreichen und mit Bananenscheiben belegen.'] },
 ];
 
-const R = id => RECIPES.find(r => r.id === id);
+// Alle Rezepte: mitgelieferte + eigene (gespeichert im Handy)
+const ALL = () => RECIPES.concat(S.food?.mine || []);
+const R = id => ALL().find(r => r.id === id);
 const fits = (r, type) => r.type === type || (r.also || []).includes(type);
 
-// Bild eines Rezepts: eigenes Foto unter img/recipes/<id>.jpg, sonst Emoji auf Farbverlauf
+// Bilder: Themenbild nach Hauptzutat (img/themes/<thema>.jpg).
+// Ein Rezept mit photo: true nutzt stattdessen ein eigenes Foto unter img/recipes/<id>.jpg.
+const THEMES = {
+  haferbrei: 'Porridge & Haferflocken', quark: 'Quark, Skyr & Joghurt', pancakes: 'Pancakes', eier: 'Eier & Omelett',
+  brot: 'Brot, Brötchen & Toast', wrap: 'Wraps', salat: 'Salate', bowl: 'Reis & Bowls', pasta: 'Pasta & Gnocchi',
+  eintopf: 'Chili & Curry', fisch: 'Fisch & Garnelen', kartoffel: 'Kartoffeln & Fleisch', gemuese: 'Gemüse & Dips',
+  shake: 'Shakes', obst: 'Obst & Nüsse',
+};
+const THEME_OF = {
+  haferbrei: 'porridge oats schokooats apfelporridge joghurtmuesli',
+  quark: 'quarkbowl skyrbowl skyrbeeren erdnussquark joghurtbeeren schokoquark',
+  pancakes: 'pancakes',
+  eier: 'ruehrei fetaomelett omelett eiersnack',
+  brot: 'huettenbrot quarkbrot toastei broetchenfrueh avocadobrot eiersalat hummusbrot kaesetoast thunfischbroetchen huettensnack reiswaffelsnack erdnusstoast',
+  wrap: 'thunfischwrap eiwrap wraps putenwrap wrappizza',
+  salat: 'tunasalat couscoussalat nudelsalat haehnchensalat caprese huettenbowl',
+  bowl: 'chickenbowl garnelenreis eierreis geschnetzeltes gyros burritobowl',
+  pasta: 'tunapasta pfanne bolognese linsenbolo lachspasta gnocchipfanne',
+  eintopf: 'chili chilicarne linsencurry curryhaehnchen',
+  fisch: 'lachs seelachs',
+  kartoffel: 'ofenkartoffel blech suesskartoffel frikadellen putenschnitzel',
+  gemuese: 'ofengemuese quarkdip hummussticks',
+  shake: 'shake kakaoshake',
+  obst: 'apfelmandel',
+};
+const THEME_BY_ID = {};
+for (const [t, ids] of Object.entries(THEME_OF)) for (const id of ids.split(' ')) THEME_BY_ID[id] = t;
+// Für eigene Rezepte: Thema aus der Hauptzutat erraten
+function themeOf(r) {
+  if (r.theme) return r.theme;
+  if (THEME_BY_ID[r.id]) return THEME_BY_ID[r.id];
+  const has = (...ids) => r.ing.some(([id]) => ids.includes(id));
+  if (has('wraps')) return 'wrap';
+  if (has('nudeln', 'gnocchi')) return 'pasta';
+  if (has('lachs', 'seelachs', 'garnelen')) return 'fisch';
+  if (has('kidney', 'kokosmilch', 'linsen')) return 'eintopf';
+  if (has('reis', 'couscous')) return 'bowl';
+  if (has('kartoffeln', 'suesskartoffel')) return 'kartoffel';
+  if (has('haferflocken')) return 'haferbrei';
+  if (has('brot', 'toast', 'broetchen', 'reiswaffeln')) return 'brot';
+  if (has('salat')) return 'salat';
+  if (has('eier')) return 'eier';
+  if (has('magerquark', 'skyr', 'joghurt')) return r.ing.some(([id]) => id === 'milch') ? 'shake' : 'quark';
+  if (has('apfel', 'banane', 'mandeln')) return 'obst';
+  return 'gemuese';
+}
 const COVER_GRAD = { fruehstueck: ['#3a2f12', '#1b1a14'], klein: ['#1f3324', '#151a17'], haupt: ['#3a1f17', '#1a1615'], snack: ['#2c1f3a', '#18151c'] };
 function cover(r, cls = '') {
   const [a, b] = COVER_GRAD[r.type] || COVER_GRAD.haupt;
-  return `<div class="cover ${cls}" style="background:linear-gradient(135deg,${a},${b})"><span class="cover-emoji">${r.emoji || '🍽️'}</span>
-    <img src="img/recipes/${r.id}.jpg" alt="" loading="lazy" onerror="this.remove()"></div>`;
+  const src = r.photo ? `img/recipes/${r.id}.jpg` : `img/themes/${themeOf(r)}.jpg`;
+  return `<div class="cover ${cls}" style="background:linear-gradient(135deg,${a},${b})"><span class="cover-emoji">${esc(r.emoji || '🍽️')}</span>
+    <img src="${src}" alt="" loading="lazy" onerror="this.remove()"></div>`;
 }
 
 // ---------- Zustand ----------
@@ -150,6 +367,7 @@ function F() {
   f.checked ??= {};
   f.log ??= {};
   f.custom ??= [];
+  f.mine ??= []; // eigene Rezepte
   return f;
 }
 ui.foodTab = null;
@@ -224,8 +442,8 @@ function genPlan(days, seed) {
     const ids = [];
     const pick = (type, protein = false) => {
       let best = null, bestS = -Infinity;
-      for (const r of RECIPES.filter(x => fits(x, type) && !ids.includes(x.id))) {
-        let s = rnd() * 1.2;
+      for (const r of ALL().filter(x => fits(x, type) && !ids.includes(x.id))) {
+        let s = rnd() * 1.2 + (r.own ? 0.4 : 0); // eigene Rezepte etwas häufiger
         if (history.at(-1)?.includes(r.id)) s -= 2.5;
         else if (history.at(-2)?.includes(r.id)) s -= 1.2;
         s -= 0.9 * history.flat().filter(x => x === r.id).length; // Abwechslung über den ganzen Plan
@@ -353,7 +571,7 @@ function viewMealPlan(T) {
     <button class="btn primary block" data-action="food-gen">${plan ? 'Neuen Plan erstellen' : 'Plan erstellen'}</button>
     ${plan ? '<p class="explain">Angebrochene Packungen werden an den Folgetagen gezielt aufgebraucht. Mit ↻ tauschst du einzelne Gerichte.</p>' : ''}
   </div>`;
-  if (!plan) return h + `<div class="card muted small">Die App stellt dir aus ${RECIPES.length} Fitness-Rezepten einen Plan zusammen, der zu deinem Kalorien- und Eiweißziel und deinem Rhythmus passt – inklusive Einkaufsliste.</div>`;
+  if (!plan) return h + `<div class="card muted small">Die App stellt dir aus ${ALL().length} Rezepten einen Plan zusammen, der zu deinem Kalorien- und Eiweißziel und deinem Rhythmus passt – inklusive Einkaufsliste.</div>`;
   plan.days.forEach((day, di) => {
     const m = dayMacros(day.meals);
     h += `<h2>${fmtDate(day.date)}${day.date === isoDate(new Date()) ? ' · Heute' : ''}</h2><div class="card">
@@ -439,15 +657,17 @@ function productSheet(id) {
 
 function viewRecipes() {
   const flt = ui.recipeFilter;
-  let h = `<div class="chips">${[['alle', 'Alle'], ...Object.entries(MEAL_TYPES)].map(([k, l]) =>
+  let h = `<div class="chips">${[['alle', `Alle ${ALL().length}`], ...Object.entries(MEAL_TYPES), ['mine', '★ Eigene']].map(([k, l]) =>
     `<button class="chip${flt === k ? ' on' : ''}" data-action="food-filter" data-k="${k}">${l}</button>`).join('')}</div><div class="rgrid">`;
-  RECIPES.filter(r => flt === 'alle' || fits(r, flt)).forEach(r => {
+  const list = ALL().filter(r => flt === 'alle' || (flt === 'mine' ? r.own : fits(r, flt)));
+  if (flt === 'mine' && !list.length) h += `</div><div class="card muted small">Noch keine eigenen Rezepte. Leg dein Lieblingsgericht an – die App rechnet die Nährwerte aus und nimmt es mit in den Essensplan.</div><div class="rgrid">`;
+  list.forEach(r => {
     const m = recipeMacros(r);
     h += `<button class="rcard" data-action="food-recipe" data-id="${r.id}" data-f="1">${cover(r)}
-      <div class="rcard-body"><span class="meal-slot">${MEAL_TYPES[r.type]} · ${r.min} Min.</span><b>${esc(r.name)}</b>
+      <div class="rcard-body"><span class="meal-slot">${r.own ? '★ ' : ''}${MEAL_TYPES[r.type]} · ${r.min} Min.</span><b>${esc(r.name)}</b>
       <span class="muted small">${fmt(m.k, 0)} kcal · ${fmt(m.p, 0)} g Eiweiß</span></div></button>`;
   });
-  return h + '</div>';
+  return `<button class="btn primary block" data-action="re-new">＋ Eigenes Rezept anlegen</button>` + h + '</div>';
 }
 
 function viewRecipe(id, f = 1) {
@@ -462,8 +682,9 @@ function viewRecipe(id, f = 1) {
     <h2>Zutaten</h2><div class="card">${r.ing.map(([iid, g]) =>
       `<button class="ing-row" data-action="food-product" data-id="${iid}"><span>${esc(ING[iid].n)}</span><b>${fmtAmt(iid, g * f)}</b></button>`).join('')}
       <p class="explain">Dazu: Salz, Pfeffer und Gewürze nach Geschmack.</p></div>
-    <h2>Zubereitung</h2><div class="card"><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
-    <button class="btn block" data-action="diary-add-recipe" data-id="${r.id}" data-f="${f}">＋ Als gegessen eintragen</button>`;
+    ${r.steps.length ? '' : '<!--'}<h2>Zubereitung</h2><div class="card"><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>${r.steps.length ? '' : '-->'}
+    <button class="btn block" data-action="diary-add-recipe" data-id="${r.id}" data-f="${f}">＋ Als gegessen eintragen</button>
+    ${r.own ? `<button class="btn ghost block mt8" data-action="re-edit" data-id="${r.id}">✎ Rezept bearbeiten</button>` : ''}`;
 }
 
 // ---------- Aktionen ----------
@@ -481,7 +702,7 @@ function foodAction(a, d) {
     case 'food-swap': {
       const day = fd.plan.days[+d.d], ml = day.meals[+d.m];
       const others = day.meals.map(x => x.id);
-      const cands = RECIPES.filter(r => fits(r, ml.type) && !others.includes(r.id));
+      const cands = ALL().filter(r => fits(r, ml.type) && !others.includes(r.id));
       if (!cands.length) { toast('Keine Alternative vorhanden'); return; }
       ml.id = cands[Math.floor(Math.random() * cands.length)].id;
       scaleDay(day.meals, targets());
@@ -495,7 +716,7 @@ function foodAction(a, d) {
     case 'food-check': fd.checked[d.id] = !fd.checked[d.id]; save(); render(); break;
     case 'food-uncheck': fd.checked = {}; save(); render(); break;
     case 'food-product': productSheet(d.id); break;
-    default: if (typeof diaryAction === 'function') diaryAction(a, d);
+    default: if (a.startsWith('re-')) recipeEditAction(a, d); else if (typeof diaryAction === 'function') diaryAction(a, d);
   }
 }
 
@@ -508,4 +729,97 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.dataset.fp) { save(); render(); }
+});
+
+// ---------- Eigene Rezepte ----------
+// Zutaten kommen aus derselben Liste wie die Einkaufsliste – so bleibt alles bei REWE/PENNY einkaufbar.
+ui.draft = null;
+const ingDefault = id => ING[id].piece && ING[id].piece <= 200 ? ING[id].piece : 100;
+
+function viewRecipeEdit() {
+  const d = ui.draft;
+  if (!d) { ui.sub = null; return view(); }
+  const used = new Set(d.ing.map(([id]) => id));
+  const opts = AISLES.map(a => {
+    const items = Object.entries(ING).filter(([id, i]) => i.aisle === a && !used.has(id)).sort((x, y) => x[1].n.localeCompare(y[1].n, 'de'));
+    return items.length ? `<optgroup label="${esc(a)}">${items.map(([id, i]) => `<option value="${id}">${esc(i.n)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+  return backBtn() + `<div class="eyebrow">${d.id ? 'Rezept bearbeiten' : 'Neues Rezept'}</div><h1>${d.id ? esc(d.name || 'Eigenes Rezept') : 'Eigenes Rezept'}</h1>
+    <div class="card">
+      <div class="re-top">
+        <label>Emoji<input class="re-emoji" data-dr="emoji" value="${esc(d.emoji)}" maxlength="4"></label>
+        <label>Name<input data-dr="name" value="${esc(d.name)}" placeholder="z. B. Omas Gulasch light"></label>
+      </div>
+      <label class="lbl" style="margin-top:12px">Mahlzeit</label>
+      <div class="seg">${Object.entries(MEAL_TYPES).map(([k, l]) => `<button class="${d.type === k ? 'on' : ''}" data-action="re-type" data-k="${k}">${l}</button>`).join('')}</div>
+      <label class="lbl" style="margin-top:12px">Zubereitungszeit (Minuten)<input inputmode="numeric" data-dr="min" value="${d.min ?? ''}" placeholder="20"></label>
+    </div>
+    <h2>Zutaten für 1 Portion</h2><div class="card">
+      ${d.ing.map(([id, g], i) => `<div class="re-ing"><span>${esc(ING[id].n)}<small class="muted">${esc(ING[id].aisle)}</small></span>
+        <input inputmode="decimal" data-dri="${i}" value="${g}" aria-label="Menge"><em>${ING[id].unit || 'g'}</em>
+        <button class="icon-btn" data-action="re-del-ing" data-i="${i}" aria-label="Zutat entfernen">✕</button></div>`).join('') || '<p class="muted small" style="margin:0 0 8px">Noch keine Zutaten.</p>'}
+      <select id="re-add"><option value="">＋ Zutat hinzufügen …</option>${opts}</select>
+      <p class="explain">Die Zutatenliste enthält nur Produkte aus dem normalen REWE- und PENNY-Sortiment – so landet alles korrekt auf deiner Einkaufsliste. Fehlt dir etwas, sag Bescheid, dann ergänze ich es.</p>
+    </div>
+    <div id="re-macros">${reMacros()}</div>
+    <h2>Zubereitung</h2><div class="card">
+      <textarea data-dr="steps" rows="5" placeholder="Ein Schritt pro Zeile">${esc(d.steps)}</textarea>
+    </div>
+    <button class="btn primary block" data-action="re-save">Rezept speichern</button>
+    ${d.id ? `<button class="btn ghost block mt8 danger" data-action="re-delete">Rezept löschen</button>` : ''}`;
+}
+
+function reMacros() {
+  const d = ui.draft;
+  if (!d?.ing.length) return '';
+  const m = macros(d.ing.map(([id, g]) => [id, num(g) || 0]));
+  return `<div class="tiles four"><div class="tile"><b>${fmt(m.k, 0)}</b><span>kcal</span></div><div class="tile"><b>${fmt(m.p, 0)} g</b><span>Eiweiß</span></div>
+    <div class="tile"><b>${fmt(m.c, 0)} g</b><span>Kohlenh.</span></div><div class="tile"><b>${fmt(m.f, 0)} g</b><span>Fett</span></div></div>`;
+}
+
+function recipeEditAction(a, d) {
+  const fd = F(), dr = ui.draft;
+  switch (a) {
+    case 're-new':
+      ui.draft = { id: null, name: '', emoji: '🍽️', type: ui.recipeFilter in MEAL_TYPES ? ui.recipeFilter : 'haupt', min: 20, ing: [], steps: '' };
+      go('food', { type: 'recipe-edit' }); break;
+    case 're-edit': {
+      const r = R(d.id);
+      ui.draft = { id: r.id, name: r.name, emoji: r.emoji, type: r.type, min: r.min, ing: r.ing.map(x => [...x]), steps: r.steps.join('\n') };
+      go('food', { type: 'recipe-edit' }); break;
+    }
+    case 're-type': dr.type = d.k; render(); break;
+    case 're-del-ing': dr.ing.splice(+d.i, 1); render(); break;
+    case 're-save': {
+      const ing = dr.ing.map(([id, g]) => [id, num(g)]).filter(([, g]) => g > 0);
+      if (!dr.name.trim()) { toast('Bitte gib dem Rezept einen Namen'); return; }
+      if (!ing.length) { toast('Bitte mindestens eine Zutat mit Menge eintragen'); return; }
+      const r = { id: dr.id || 'my-' + uid(), own: true, name: dr.name.trim(), emoji: dr.emoji.trim() || '🍽️', type: dr.type,
+        min: Math.max(1, Math.round(num(dr.min) || 20)), ing, steps: dr.steps.split('\n').map(s => s.trim()).filter(Boolean) };
+      const i = fd.mine.findIndex(x => x.id === r.id);
+      if (i >= 0) fd.mine[i] = r; else fd.mine.push(r);
+      save(); ui.draft = null; ui.recipeFilter = 'mine';
+      go('food', { type: 'recipe', id: r.id, f: 1 }); toast('Rezept gespeichert');
+      break;
+    }
+    case 're-delete': {
+      if (fd.plan?.days.some(day => day.meals.some(m => m.id === dr.id))) { toast('Steht im aktuellen Essensplan – dort erst tauschen'); return; }
+      if (!confirm('Dieses Rezept löschen?')) return;
+      fd.mine = fd.mine.filter(x => x.id !== dr.id);
+      save(); ui.draft = null; ui.sub = null; render(); toast('Rezept gelöscht');
+      break;
+    }
+  }
+}
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (!ui.draft) return;
+  if (t.dataset.dr) ui.draft[t.dataset.dr] = t.value;
+  else if (t.dataset.dri) { ui.draft.ing[+t.dataset.dri][1] = t.value; const box = document.getElementById('re-macros'); if (box) box.innerHTML = reMacros(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 're-add' || !e.target.value || !ui.draft) return;
+  ui.draft.ing.push([e.target.value, ingDefault(e.target.value)]);
+  render();
 });
