@@ -303,7 +303,11 @@ const RECIPES = [
 // Alle Rezepte: mitgelieferte + eigene (gespeichert im Handy)
 const ALL = () => RECIPES.concat(S.food?.mine || []);
 const R = id => ALL().find(r => r.id === id);
-const fits = (r, type) => r.type === type || (r.also || []).includes(type);
+// „pwo“ = Mittag nach dem Sport: schnell (≤ 20 Min.), warm oder kalt
+const QUICK = 20;
+const fits = (r, type) => type === 'pwo' ? (r.type === 'haupt' || r.type === 'klein') && r.min <= QUICK
+  : r.type === type || (r.also || []).includes(type);
+const slotLabel = t => t === 'pwo' ? `nach dem Sport (≤ ${QUICK} Min.)` : MEAL_TYPES[t];
 
 // Bilder: Themenbild nach Hauptzutat (img/themes/<thema>.jpg).
 // Ein Rezept mit photo: true nutzt stattdessen ein eigenes Foto unter img/recipes/<id>.jpg.
@@ -365,7 +369,7 @@ function F() {
   if (!S.food) S.food = {};
   const f = S.food;
   f.profile ??= { sex: 'm', age: null, height: null, weight: null, pal: 1.55, goal: 'bulk' };
-  f.rhythm ??= { bf: 'fix', lunch: 'klein', snack: true }; // festes Frühstück, mittags Kleinigkeit, abends warm
+  f.rhythm ??= { bf: 'fix', lunch: 'pwo', snack: true }; // festes Frühstück, mittags Kleinigkeit, abends warm
   f.rhythm.bfId ??= 'powerbowl';
   f.store ??= 'rewe';
   f.days ??= 3;
@@ -373,6 +377,8 @@ function F() {
   f.checked ??= {};
   f.log ??= {};
   f.custom ??= [];
+  f.prod ??= {}; // gewähltes Produkt je Zutat
+  if (!f.rhythmV2) { f.rhythmV2 = true; if (f.rhythm.lunch === 'klein') f.rhythm.lunch = 'pwo'; } // neuer Standard: Mittag nach dem Sport
   f.mine ??= []; // eigene Rezepte
   return f;
 }
@@ -415,9 +421,10 @@ function scaleDay(meals, T) {
   const k = m => recipeMacros(R(m.id)).k;
   const fixed = m => m.type === 'snack' || m.fixed;
   const light = m => !m.fixed && (m.type === 'fruehstueck' || m.type === 'klein');
+  const main = m => !fixed(m) && !light(m); // warm und „nach dem Sport“
   const snackK = meals.filter(fixed).reduce((s, m) => s + k(m), 0);
   const lightK = meals.filter(light).reduce((s, m) => s + k(m), 0);
-  const mainK = meals.filter(m => m.type === 'haupt').reduce((s, m) => s + k(m), 0);
+  const mainK = meals.filter(main).reduce((s, m) => s + k(m), 0);
   const steps = [];
   for (let v = 0.75; v <= 2.5001; v += 0.25) steps.push(v);
   let best = [1, 1], bestD = Infinity;
@@ -435,7 +442,7 @@ function daySlots() {
   const r = F().rhythm, slots = [];
   if (r.bf === 'fix' && R(r.bfId)) slots.push(['Frühstück', 'fruehstueck', r.bfId]);
   else if (r.bf) slots.push(['Frühstück', 'fruehstueck']);
-  slots.push(['Mittag', r.lunch === 'warm' ? 'haupt' : 'klein']);
+  slots.push(['Mittag', r.lunch === 'warm' ? 'haupt' : r.lunch === 'klein' ? 'klein' : 'pwo']);
   slots.push(['Abend', 'haupt']);
   if (r.snack) slots.push(['Snack', 'snack']);
   return slots;
@@ -470,10 +477,7 @@ function genPlan(days, seed) {
     const slots = daySlots();
     for (const [, , fixId] of slots) if (fixId) { const fm = recipeMacros(R(fixId)); cur.k += fm.k; cur.p += fm.p; }
     const meals = slots.map(([slot, type, fixId]) => fixId ? { slot, type, id: fixId, fixed: true } : { slot, type, id: pick(type) });
-    scaleDay(meals, T);
-    const m = dayMacros(meals);
-    const huge = meals.some(x => x.type === 'haupt' && x.f > 1.75); // lieber ein Snack mehr als riesige Teller
-    if (huge || m.p < T.p * 0.9 || m.k < T.kcal * 0.93) { meals.push({ slot: 'Snack 2', type: 'snack', id: pick('snack', m.p < T.p * 0.9) }); scaleDay(meals, T); }
+    scaleDay(meals, T); // höchstens ein Snack – der Rest verteilt sich auf Mittag und Abend
     for (const ml of meals) for (const [id, g0] of R(ml.id).ing) {
       const i = ING[id]; if (i.keep) continue;
       const g = g0 * ml.f, use = Math.min(g, pantry[id] || 0);
@@ -487,19 +491,54 @@ function genPlan(days, seed) {
   return { seed, created: Date.now(), days: out };
 }
 
+// Verteilt jede Zutat in zeitlicher Reihenfolge auf Packungen: Welche Mahlzeit öffnet eine Packung,
+// welche verbraucht den Rest davon, was bleibt am Ende übrig?
+function allocate(plan) {
+  const res = {};
+  plan.days.forEach((day, di) => day.meals.forEach((m, mi) => {
+    const r = R(m.id); if (!r) return;
+    for (const [id, g0] of r.ing) {
+      const i = ING[id]; let g = g0 * m.f;
+      const a = res[id] ||= { id, packs: [], total: 0 };
+      a.total += g;
+      while (g > 1e-6) {
+        let p = a.packs.at(-1);
+        if (!p || p.left <= 1e-6) { p = { open: { di, mi }, uses: [], left: i.pack }; a.packs.push(p); }
+        const take = Math.min(g, p.left);
+        p.uses.push({ di, mi, g: take, rest: !(p.open.di === di && p.open.mi === mi) });
+        p.left -= take; g -= take;
+      }
+    }
+  }));
+  return res;
+}
+// Woher kommt eine Zutat für diese Mahlzeit? → { rest: Packung schon offen (Tag), fresh: neue Packung }
+function ingSource(alloc, id, di, mi) {
+  const a = alloc[id]; if (!a) return null;
+  const uses = a.packs.flatMap(p => p.uses.filter(u => u.di === di && u.mi === mi).map(u => ({ ...u, open: p.open })));
+  const rest = uses.find(u => u.rest);
+  return { rest: rest ? rest.open : null, fresh: uses.some(u => !u.rest) };
+}
+
 function shoppingList(plan) {
-  const map = new Map();
-  plan.days.forEach(day => day.meals.forEach(m => R(m.id).ing.forEach(([id, g]) => {
-    const x = map.get(id) || { id, total: 0, uses: [] };
-    x.total += g * m.f;
-    x.uses.push({ date: day.date, slot: m.slot, g: g * m.f, recipe: R(m.id).name });
-    map.set(id, x);
-  })));
-  return [...map.values()].map(x => {
-    const i = ING[x.id], packs = Math.ceil(x.total / i.pack - 1e-9);
-    return { ...x, packs, rest: packs * i.pack - x.total };
+  const alloc = allocate(plan);
+  return Object.values(alloc).map(a => {
+    const uses = a.packs.flatMap(p => p.uses).map(u => ({ date: plan.days[u.di].date, slot: plan.days[u.di].meals[u.mi].slot, g: u.g, recipe: R(plan.days[u.di].meals[u.mi].id).name, di: u.di, mi: u.mi }));
+    return { id: a.id, total: a.total, uses, packs: a.packs.length, rest: a.packs.at(-1)?.left || 0, alloc: a };
   });
 }
+
+// Produkte aus dem REWE-/PENNY-Sortiment (products.js)
+const OFF_IMG = 'https://images.openfoodfacts.org/images/products/';
+function productsFor(id) {
+  const st = storeName(F().store), all = (typeof PRODUCTS !== 'undefined' && PRODUCTS[id]) || [];
+  return [...all.filter(p => p.st === st), ...all.filter(p => p.st !== st)];
+}
+function selProduct(id) {
+  const list = productsFor(id), code = F().prod[id];
+  return list.find(p => p.c === code) || list[0] || null;
+}
+const prodImg = (p, size = 200) => p ? OFF_IMG + p.i.replace(/\.(100|200|400)\.jpg$/, `.${size}.jpg`) : '';
 
 // ---------- Formatierung ----------
 const roundG = g => g < 20 ? Math.round(g) : Math.round(g / 5) * 5;
@@ -515,7 +554,7 @@ const fmtPacks = x => { const i = ING[x.id]; return i.piece === i.pack ? `${x.pa
 const hasRest = x => x.rest >= (ING[x.id].piece ? ING[x.id].piece / 2 : 1);
 const fmtFactor = f => f === 1 ? '1 Portion' : `${fmt(f, 2)} Portionen`;
 const storeName = s => s === 'penny' ? 'PENNY' : 'REWE';
-const reweLink = id => `https://www.rewe.de/shop/productList?search=${encodeURIComponent(ING[id].s)}`;
+const dayShort = (plan, di) => ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][parseISO(plan.days[di].date).getDay()];
 
 // ---------- Ansichten ----------
 function viewFood() {
@@ -553,9 +592,10 @@ function viewNeed(T) {
   <h2>Dein Essensrhythmus</h2><div class="card">
     <label class="lbl">Frühstück</label>${seg('bf', [['fix', 'Immer gleich'], [true, 'Wechselnd'], [false, 'Keins']], r, 'food-rhythm')}
     ${r.bf === 'fix' ? bfFixBox(r) : ''}
-    <label class="lbl">Mittags</label>${seg('lunch', [['klein', 'Kleinigkeit / Snack'], ['warm', 'Warm']], r, 'food-rhythm')}
+    <label class="lbl">Mittags</label>${seg('lunch', [['pwo', 'Nach dem Sport'], ['klein', 'Kleinigkeit'], ['warm', 'Warm']], r, 'food-rhythm')}
+    ${r.lunch === 'pwo' || !r.lunch ? `<p class="explain" style="margin-top:-4px">Schnelle Gerichte mit max. ${QUICK} Minuten – warm oder kalt, mit Eiweiß und Kohlenhydraten zur Erholung.</p>` : ''}
     <label class="lbl">Abends</label><div class="seg"><button class="on" disabled>Warm essen</button></div>
-    <label class="lbl">Snack zwischendurch</label>${seg('snack', [[true, 'Ja'], [false, 'Nein']], r, 'food-rhythm')}
+    <label class="lbl">Snack zwischendurch</label>${seg('snack', [[true, 'Ein Snack'], [false, 'Kein Snack']], r, 'food-rhythm')}
     <p class="explain">Danach richtet sich der Essensplan. Die Portionen werden so verteilt, dass du trotzdem auf dein Tagesziel kommst.</p>
   </div>`;
   if (!T) return h + `<div class="card muted small">Trag Alter, Größe und Gewicht ein – dann berechnet die App deinen Tagesbedarf.</div>`;
@@ -592,13 +632,14 @@ function viewMealPlan(T) {
   const fd = F(), plan = fd.plan;
   let h = `<div class="card">
     <div class="cyc-head"><b>Ziel: ${fmt(T.kcal, 0)} kcal · ${T.p} g Eiweiß</b></div>
-    <p class="muted small" style="margin:4px 0 0">${daySlots().map(([s, t]) => `${s}: ${MEAL_TYPES[t]}`).join(' · ')}</p>
+    <p class="muted small" style="margin:4px 0 0">${daySlots().map(([s, t]) => `${s}: ${slotLabel(t)}`).join(' · ')}</p>
     <label class="lbl" style="margin-top:10px">Wie viele Tage planen?</label>
     <div class="seg">${[1, 3, 5, 7].map(n => `<button class="${fd.days === n ? 'on' : ''}" data-action="food-days" data-n="${n}">${n} ${n === 1 ? 'Tag' : 'Tage'}</button>`).join('')}</div>
     <button class="btn primary block" data-action="food-gen">${plan ? 'Neuen Plan erstellen' : 'Plan erstellen'}</button>
     ${plan ? '<p class="explain">Angebrochene Packungen werden an den Folgetagen gezielt aufgebraucht. Mit ↻ tauschst du einzelne Gerichte.</p>' : ''}
   </div>`;
   if (!plan) return h + `<div class="card muted small">Die App stellt dir aus ${ALL().length} Rezepten einen Plan zusammen, der zu deinem Kalorien- und Eiweißziel und deinem Rhythmus passt – inklusive Einkaufsliste.</div>`;
+  const alloc = allocate(plan);
   plan.days.forEach((day, di) => {
     const m = dayMacros(day.meals);
     h += `<h2>${fmtDate(day.date)}${day.date === isoDate(new Date()) ? ' · Heute' : ''}</h2><div class="card">
@@ -606,11 +647,14 @@ function viewMealPlan(T) {
       <div class="progress"><div style="width:${Math.min(100, m.k / T.kcal * 100)}%"></div></div>`;
     day.meals.forEach((ml, mi) => {
       const r = R(ml.id), x = recipeMacros(r, ml.f);
+      const rests = r.ing.filter(([id]) => !ING[id].keep && ingSource(alloc, id, di, mi)?.rest).map(([id]) => ING[id].n.split(/[ (/]/)[0]);
       h += `<div class="meal">
         ${cover(r, 'thumb')}
-        <button class="meal-main" data-action="food-recipe" data-id="${r.id}" data-f="${ml.f}">
-          <span class="meal-slot">${ml.slot}</span><b>${esc(r.name)}</b>
-          <span class="muted small">${fmtFactor(ml.f)} · ${fmt(x.k, 0)} kcal · ${fmt(x.p, 0)} g Eiweiß</span></button>
+        <button class="meal-main" data-action="food-recipe" data-id="${r.id}" data-f="${ml.f}" data-d="${di}" data-m="${mi}">
+          <span class="meal-slot">${ml.slot}<span class="meal-time">⏱ ${r.min} Min.</span></span><b>${esc(r.name)}</b>
+          <span class="muted small">${fmtFactor(ml.f)} · ${fmt(x.k, 0)} kcal · ${fmt(x.p, 0)} g Eiweiß</span>
+          ${rests.length ? `<span class="rest-tag">♻️ Reste: ${esc(rests.join(', '))}</span>` : ''}</button>`;
+      h += `
         ${ml.fixed ? '<span class="icon-btn dim" title="Festes Frühstück">📌</span>' : `<button class="icon-btn" data-action="food-swap" data-d="${di}" data-m="${mi}" aria-label="Gericht tauschen">↻</button>`}
       </div>`;
     });
@@ -631,18 +675,20 @@ function viewShop() {
   let h = `<div class="seg">${['rewe', 'penny'].map(s => `<button class="${store === s ? 'on' : ''}" data-action="food-store" data-s="${s}">${storeName(s)}</button>`).join('')}</div>
     <div class="card shop-sum"><div><b>${done} / ${list.length}</b><span class="muted small"> Produkte im Korb</span></div>
       <div class="progress"><div style="width:${list.length ? done / list.length * 100 : 0}%"></div></div>
-      <a class="btn ghost block center mt8" href="https://maps.apple.com/?q=${storeName(store)}" target="_blank" rel="noopener">📍 Nächsten ${storeName(store)} in Karten zeigen</a></div>
-    <p class="muted small">Für ${fd.plan.days.length} ${fd.plan.days.length === 1 ? 'Tag' : 'Tage'}. Tippe auf ein Produkt für Details${store === 'rewe' ? ' und Fotos' : ''}.</p>`;
+      </div>
+    <p class="muted small">Für ${fd.plan.days.length} ${fd.plan.days.length === 1 ? 'Tag' : 'Tage'}. Tippe auf ein Produkt: Fotos, andere Marken und wann du die Reste verbrauchst.</p>`;
   for (const aisle of AISLES) {
     const items = list.filter(x => ING[x.id].aisle === aisle);
     if (!items.length) continue;
     h += `<h2>${aisle}</h2><div class="card shop">`;
     items.forEach(x => {
-      const i = ING[x.id], ok = fd.checked[x.id];
+      const i = ING[x.id], ok = fd.checked[x.id], p = selProduct(x.id);
       h += `<div class="shop-item${ok ? ' ok' : ''}">
         <button class="chk" data-action="food-check" data-id="${x.id}" aria-label="abhaken">${ok ? '✓' : ''}</button>
+        <button class="shop-thumb" data-action="food-product" data-id="${x.id}" aria-label="Produkt ansehen">${p ? `<img src="${prodImg(p)}" alt="" loading="lazy" onerror="this.remove()">` : '🛒'}</button>
         <button class="shop-main" data-action="food-product" data-id="${x.id}">
           <b>${esc(i.n)}</b>${i.keep ? '<span class="tag">Vorrat</span>' : ''}
+          ${p ? `<span class="shop-brand">${esc(p.b)} · ${esc(p.n)}${p.q ? ' · ' + esc(p.q) : ''}</span>` : ''}
           <span class="shop-pack">${fmtPacks(x)}</span>
           <span class="muted small">Du brauchst ${fmtAmt(x.id, x.total)}${hasRest(x) ? ` · Rest ${fmtAmt(x.id, x.rest)}${i.keep ? ' bleibt im Vorrat' : ''}` : ''}</span>
         </button></div>`;
@@ -654,39 +700,86 @@ function viewShop() {
   return h;
 }
 
-function productSheet(id) {
-  const i = ING[id], fd = F();
-  const x = fd.plan ? shoppingList(fd.plan).find(y => y.id === id) : null;
-  const byDay = {};
-  x?.uses.forEach(u => { (byDay[u.date] ||= []).push(u); });
-  let h = `<h2 style="margin-top:0">${esc(i.aisle)}</h2><h1 style="margin-top:0">${esc(i.n)}</h1>
-    <p class="muted">Packung: ${esc(i.packL)}${i.tip ? ` · ${esc(i.tip)}` : ''}</p>`;
+function productSheet(id, ctx = null) {
+  ui.psCtx = { id, ctx };
+  const i = ING[id], fd = F(), plan = fd.plan, p = selProduct(id), list = productsFor(id);
+  const x = plan ? shoppingList(plan).find(y => y.id === id) : null;
+  let h = `<div class="ps-head">
+      ${p ? `<img class="ps-img" src="${prodImg(p, 400)}" alt="" onerror="this.remove()">` : '<div class="ps-img ps-none">🛒</div>'}
+      <div><div class="eyebrow">${esc(i.aisle)}</div><h2 class="ps-title">${esc(i.n)}</h2>
+        ${p ? `<div class="small"><span class="st-tag ${p.st.toLowerCase()}">${p.st}</span> <b>${esc(p.b)}</b> · ${esc(p.n)}${p.q ? ' · ' + esc(p.q) : ''}</div>` : ''}
+        <div class="muted small">Gerechnet mit: ${esc(i.packL)}${i.tip ? ' · ' + esc(i.tip) : ''}</div></div>
+    </div>`;
   if (x) {
-    h += `<div class="pr"><b>${fmtPacks(x)}</b> kaufen – du brauchst ${fmtAmt(id, x.total)}${hasRest(x) ? `, übrig bleiben ${fmtAmt(id, x.rest)}` : ''}.</div>
-      <h2>So verteilt sich die Menge</h2>`;
-    Object.entries(byDay).forEach(([d, us]) => {
-      h += `<div class="sl"><span class="muted" style="min-width:74px">${fmtDate(d).slice(0, 10)}</span><span>${us.map(u => `${fmtAmt(id, u.g)} – ${esc(u.recipe)}`).join('<br>')}</span></div>`;
+    h += `<div class="pr"><b>${fmtPacks(x)}</b> kaufen – du brauchst ${fmtAmt(id, x.total)}${hasRest(x) ? `, am Ende übrig: ${fmtAmt(id, x.rest)}` : ''}.</div>
+      <h3 class="ps-h">So wird jede Packung verbraucht</h3>`;
+    const colors = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
+    x.alloc.packs.forEach((pk, k) => {
+      const ord = [];
+      pk.uses.forEach(u => { if (!ord.some(o => o.di === u.di && o.mi === u.mi)) ord.push(u); });
+      h += `<div class="pack"><div class="pack-name">${x.alloc.packs.length > 1 ? `Packung ${k + 1}` : 'Deine Packung'} <span class="muted">· ${esc(i.packL)}</span></div>
+        <div class="pack-bar">${pk.uses.map(u => { const c = colors[ord.findIndex(o => o.di === u.di && o.mi === u.mi) % colors.length];
+          const cur = ctx && ctx.di === u.di && ctx.mi === u.mi; return `<span class="pack-seg ${c}${cur ? ' cur' : ''}" style="width:${u.g / i.pack * 100}%"></span>`; }).join('')}${pk.left > 1 ? `<span class="pack-seg left" style="width:${pk.left / i.pack * 100}%"></span>` : ''}</div>
+        <div class="pack-legend">${ord.map((u, n) => { const g = pk.uses.filter(v => v.di === u.di && v.mi === u.mi).reduce((s, v) => s + v.g, 0), ml = plan.days[u.di].meals[u.mi];
+          const cur = ctx && ctx.di === u.di && ctx.mi === u.mi;
+          return `<div class="pl${cur ? ' cur' : ''}"><i class="${colors[n % colors.length]}"></i><span><b>${dayShort(plan, u.di)}, ${esc(ml.slot)}</b> · ${esc(R(ml.id).name)}${u.rest ? ' <span class="rest-mini">♻️ Rest</span>' : ''}</span><em>${fmtAmt(id, g)}</em></div>`; }).join('')}
+          ${pk.left > 1 ? `<div class="pl"><i class="left"></i><span class="muted">Übrig${i.keep ? ' – bleibt im Vorrat' : k === x.alloc.packs.length - 1 ? ' – für den nächsten Plan' : ''}</span><em>${fmtAmt(id, pk.left)}</em></div>` : ''}
+        </div></div>`;
     });
   }
-  h += `<h2>Nährwerte pro 100 ${i.unit || 'g'}</h2>
+  if (list.length) {
+    h += `<h3 class="ps-h">Passende Produkte</h3><div class="prod-row">${list.map(q => `<button class="prod-card${q === p ? ' on' : ''}" data-action="food-prod-pick" data-id="${id}" data-c="${q.c}">
+        <img src="${prodImg(q)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="st-tag ${q.st.toLowerCase()}">${q.st}</span>
+        <b>${esc(q.b)}</b><span>${esc(q.n)}</span><small class="muted">${esc(q.q)}</small></button>`).join('')}</div>
+      <p class="explain">Tippe auf ein Produkt, um es als deins zu merken – es erscheint dann auf der Einkaufsliste. Fotos und Angaben: Open Food Facts (offene Produktdatenbank). Das Sortiment kann je Markt leicht abweichen.</p>`;
+  } else h += `<p class="explain">Für diese Zutat ist noch kein Produktfoto hinterlegt. Du findest sie im Bereich <b>${esc(i.aisle)}</b>.</p>`;
+  h += `<h3 class="ps-h">Nährwerte pro 100 ${i.unit || 'g'}</h3>
     <div class="tiles four"><div class="tile"><b>${fmt(i.k, 0)}</b><span>kcal</span></div><div class="tile"><b>${fmt(i.p, 1)}</b><span>Eiweiß</span></div>
-    <div class="tile"><b>${fmt(i.c, 1)}</b><span>Kohlenh.</span></div><div class="tile"><b>${fmt(i.f, 1)}</b><span>Fett</span></div></div>`;
-  if (fd.store === 'rewe') {
-    h += `<p class="small muted">Tipp: Die REWE-Eigenmarke „ja!“ ist meist die günstigste Variante.</p>
-      <a class="btn primary block center" href="${reweLink(id)}" target="_blank" rel="noopener">Bei REWE ansehen (mit Fotos)</a>`;
-  } else {
-    h += `<p class="small muted">Bei PENNY findest du das im Bereich <b>${esc(i.aisle)}</b>. PENNY hat keinen Online-Katalog mit Produktfotos – über REWE siehst du aber, wie solche Produkte aussehen.</p>
-      <a class="btn ghost block center" href="${reweLink(id)}" target="_blank" rel="noopener">Beispielfotos bei REWE ansehen</a>`;
-  }
-  h += `<button class="btn block mt8" data-action="close-modal">Schließen</button>`;
+    <div class="tile"><b>${fmt(i.c, 1)}</b><span>Kohlenh.</span></div><div class="tile"><b>${fmt(i.f, 1)}</b><span>Fett</span></div></div>
+    <button class="btn block mt8" data-action="close-modal">Schließen</button>`;
   openModal(h);
+}
+
+// Tausch-Vorschläge: passende Gerichte, die möglichst vorhandene Reste nutzen und wenig Neues brauchen
+function swapOptions(di, mi) {
+  const fd = F(), plan = fd.plan, day = plan.days[di], ml = day.meals[mi];
+  const strip = JSON.parse(JSON.stringify(plan)); strip.days[di].meals.splice(mi, 1);
+  const base = allocate(strip);
+  const waste = al => Object.values(al).reduce((s, a) => s + (ING[a.id].keep ? 0 : (a.packs.at(-1)?.left || 0) / ING[a.id].pack), 0);
+  const w0 = waste(base);
+  const near = new Set(plan.days.filter((_, k) => Math.abs(k - di) <= 1).flatMap(d => d.meals.map(m => m.id)));
+  const inPlan = plan.days.flatMap(d => d.meals.map(m => m.id));
+  return ALL().filter(r => fits(r, ml.type) && !near.has(r.id)).map(r => {
+    const test = JSON.parse(JSON.stringify(plan)); test.days[di].meals[mi] = { ...ml, id: r.id };
+    const al = allocate(test), buy = [], uses = [];
+    for (const [id] of r.ing) {
+      const n = (al[id]?.packs.length || 0) - (base[id]?.packs.length || 0);
+      if (n > 0) buy.push(ING[id].n.split(/[ (/]/)[0]);
+      else if (!ING[id].keep) uses.push(ING[id].n.split(/[ (/]/)[0]);
+    }
+    const cost = buy.length * 1 + (waste(al) - w0) * 2 - uses.length * 0.6 + inPlan.filter(x => x === r.id).length * 2.5;
+    return { r, buy, uses, cost };
+  }).sort((x, y) => x.cost - y.cost).slice(0, 6);
+}
+
+function swapSheet(di, mi) {
+  const ml = F().plan.days[di].meals[mi], cur = R(ml.id);
+  const opts = swapOptions(di, mi);
+  openModal(`<h2 style="margin-top:0">Statt „${esc(cur.name)}“</h2>
+    <p class="muted small">${esc(ml.slot)} · ${slotLabel(ml.type)}. Oben stehen Gerichte, die deine angebrochenen Packungen nutzen und wenig Neues brauchen.</p>
+    ${opts.map(o => { const m = recipeMacros(o.r, ml.f); return `<button class="swap-row" data-action="food-swap-pick" data-d="${di}" data-m="${mi}" data-id="${o.r.id}">
+      ${cover(o.r, 'thumb')}<span class="swap-main"><b>${esc(o.r.name)}</b>
+      <span class="muted small">⏱ ${o.r.min} Min. · ${fmt(m.k, 0)} kcal · ${fmt(m.p, 0)} g Eiweiß</span>
+      ${o.uses.length ? `<span class="rest-tag">♻️ nutzt: ${esc(o.uses.join(', '))}</span>` : ''}
+      ${o.buy.length ? `<span class="buy-tag">🛒 neu kaufen: ${esc(o.buy.join(', '))}</span>` : '<span class="rest-tag">✓ nichts Neues kaufen</span>'}</span></button>`; }).join('') || '<p class="muted">Keine Alternative gefunden.</p>'}
+    <button class="btn ghost block mt8" data-action="close-modal">Abbrechen</button>`);
 }
 
 function viewRecipes() {
   const flt = ui.recipeFilter;
-  let h = `<div class="chips">${[['alle', `Alle ${ALL().length}`], ...Object.entries(MEAL_TYPES), ['mine', '★ Eigene']].map(([k, l]) =>
+  let h = `<div class="chips">${[['alle', `Alle ${ALL().length}`], ['schnell', `⏱ ≤ ${QUICK} Min.`], ...Object.entries(MEAL_TYPES), ['mine', '★ Eigene']].map(([k, l]) =>
     `<button class="chip${flt === k ? ' on' : ''}" data-action="food-filter" data-k="${k}">${l}</button>`).join('')}</div><div class="rgrid">`;
-  const list = ALL().filter(r => flt === 'alle' || (flt === 'mine' ? r.own : fits(r, flt)));
+  const list = ALL().filter(r => flt === 'alle' || (flt === 'mine' ? r.own : flt === 'schnell' ? r.min <= QUICK : fits(r, flt)));
   if (flt === 'mine' && !list.length) h += `</div><div class="card muted small">Noch keine eigenen Rezepte. Leg dein Lieblingsgericht an – die App rechnet die Nährwerte aus und nimmt es mit in den Essensplan.</div><div class="rgrid">`;
   list.forEach(r => {
     const m = recipeMacros(r);
@@ -697,18 +790,24 @@ function viewRecipes() {
   return `<button class="btn primary block" data-action="re-new">＋ Eigenes Rezept anlegen</button>` + h + '</div>';
 }
 
-function viewRecipe(id, f = 1) {
+function viewRecipe(id, f = 1, di = null, mi = null) {
   const r = R(id);
+  const plan = F().plan, ctx = di != null && plan?.days[di]?.meals[mi]?.id === id ? { di, mi } : null;
+  const alloc = ctx ? allocate(plan) : null;
   if (!r) { ui.sub = null; return view(); }
   const m = recipeMacros(r, f);
   const opts = [...new Set([1, 1.5, 2, f])].sort((a, b) => a - b);
-  return backBtn() + cover(r, 'big') + `<div class="meal-slot" style="margin-top:14px">${MEAL_TYPES[r.type]} · ${r.min} Min.</div><h1>${esc(r.name)}</h1>
+  return backBtn() + cover(r, 'big') + `<div class="meal-slot" style="margin-top:14px">${MEAL_TYPES[r.type]} · ⏱ ${r.min} Min.</div><h1>${esc(r.name)}</h1>
     ${r.video ? `<a class="btn video-btn block center" href="${esc(r.video)}" target="_blank" rel="noopener">▶ Video ansehen</a>` : ''}
     <div class="seg">${opts.map(v => `<button class="${v === f ? 'on' : ''}" data-action="food-portion" data-f="${v}">${fmtFactor(v)}</button>`).join('')}</div>
     <div class="tiles four"><div class="tile"><b>${fmt(m.k, 0)}</b><span>kcal</span></div><div class="tile"><b>${fmt(m.p, 0)} g</b><span>Eiweiß</span></div>
       <div class="tile"><b>${fmt(m.c, 0)} g</b><span>Kohlenh.</span></div><div class="tile"><b>${fmt(m.f, 0)} g</b><span>Fett</span></div></div>
     <h2>Zutaten</h2><div class="card">${r.ing.map(([iid, g]) =>
-      `<button class="ing-row" data-action="food-product" data-id="${iid}"><span>${esc(ING[iid].n)}</span><b>${fmtAmt(iid, g * f)}</b></button>`).join('')}
+      { const src = ctx && ingSource(alloc, iid, ctx.di, ctx.mi), p = selProduct(iid);
+        const note = !ctx ? '' : ING[iid].keep ? '<small class="muted">aus dem Vorrat</small>' : src?.rest ? `<small class="rest-mini">♻️ Rest vom ${dayShort(plan, src.rest.di)}</small>` : '<small class="muted">neue Packung</small>';
+        return `<button class="ing-row" data-action="food-product" data-id="${iid}"${ctx ? ` data-d="${ctx.di}" data-m="${ctx.mi}"` : ''}>
+          ${p ? `<img class="ing-img" src="${prodImg(p)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ing-img"></span>'}
+          <span class="ing-n">${esc(ING[iid].n)}${note}</span><b>${fmtAmt(iid, g * f)}</b></button>`; }).join('')}
       <p class="explain">Dazu: Salz, Pfeffer und Gewürze nach Geschmack.</p></div>
     ${r.steps.length ? '' : '<!--'}<h2>Zubereitung</h2><div class="card"><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>${r.steps.length ? '' : '-->'}
     <button class="btn block" data-action="diary-add-recipe" data-id="${r.id}" data-f="${f}">＋ Als gegessen eintragen</button>
@@ -727,23 +826,22 @@ function foodAction(a, d) {
       if (fd.plan && !confirm('Neuen Plan erstellen? Der bisherige Plan und die Haken auf der Einkaufsliste werden ersetzt.')) return;
       fd.plan = genPlan(fd.days, Math.floor(Math.random() * 1e9)); fd.checked = {}; save(); render(); toast('Plan erstellt');
       break;
-    case 'food-swap': {
-      const day = fd.plan.days[+d.d], ml = day.meals[+d.m];
-      const others = day.meals.map(x => x.id);
-      const cands = ALL().filter(r => fits(r, ml.type) && !others.includes(r.id));
-      if (!cands.length) { toast('Keine Alternative vorhanden'); return; }
-      ml.id = cands[Math.floor(Math.random() * cands.length)].id;
+    case 'food-swap': swapSheet(+d.d, +d.m); break;
+    case 'food-swap-pick': {
+      const day = fd.plan.days[+d.d];
+      day.meals[+d.m].id = d.id;
       scaleDay(day.meals, targets());
-      save(); render(); toast(`Getauscht: ${R(ml.id).name}`);
+      save(); closeModal(); render(); toast(`Getauscht: ${R(d.id).name}`);
       break;
     }
-    case 'food-recipe': go(ui.tab, { type: 'recipe', id: d.id, f: +d.f || 1 }); break;
+    case 'food-prod-pick': fd.prod[d.id] = d.c; save(); productSheet(d.id, ui.psCtx?.ctx); render(); break;
+    case 'food-recipe': go(ui.tab, { type: 'recipe', id: d.id, f: +d.f || 1, di: d.d != null ? +d.d : null, mi: d.m != null ? +d.m : null }); break;
     case 'food-portion': ui.sub.f = +d.f; render(); break;
     case 'food-filter': ui.recipeFilter = d.k; render(); break;
     case 'food-store': fd.store = d.s; save(); render(); break;
     case 'food-check': fd.checked[d.id] = !fd.checked[d.id]; save(); render(); break;
     case 'food-uncheck': fd.checked = {}; save(); render(); break;
-    case 'food-product': productSheet(d.id); break;
+    case 'food-product': productSheet(d.id, d.d != null ? { di: +d.d, mi: +d.m } : null); break;
     default: if (a.startsWith('re-')) recipeEditAction(a, d); else if (typeof diaryAction === 'function') diaryAction(a, d);
   }
 }

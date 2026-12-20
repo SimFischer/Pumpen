@@ -209,7 +209,7 @@ function go(tab, sub = null) {
 function view() {
   if (ui.sub?.type === 'session') return viewSession(ui.sub.id);
   if (ui.sub?.type === 'plan') return viewPlanEdit(ui.sub.id);
-  if (ui.sub?.type === 'recipe') return viewRecipe(ui.sub.id, ui.sub.f);
+  if (ui.sub?.type === 'recipe') return viewRecipe(ui.sub.id, ui.sub.f, ui.sub.di, ui.sub.mi);
   if (ui.sub?.type === 'recipe-edit') return viewRecipeEdit();
   switch (ui.tab) {
     case 'stats': return viewStats();
