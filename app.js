@@ -479,6 +479,7 @@ function finishWorkout() {
   S.sessions.push(sess);
   S.active = null;
   ui.rest = null;
+  setTimeout(() => typeof syncAuto === 'function' && syncAuto('Training'), 0);
 
   // Zyklus weiterschalten, sobald alle Einheiten der Woche erledigt sind
   let cycleMsg = '';
@@ -743,8 +744,9 @@ function viewMore() {
   h += `<h2>Pause-Timer nach jedem Satz</h2><div class="seg">${rests.map(([v, l]) =>
     `<button class="${S.settings.rest === v ? 'on' : ''}" data-action="set-rest" data-v="${v}">${l}</button>`).join('')}</div>`;
 
-  h += `<h2>Datensicherung</h2><div class="card">
-    <p class="muted small">Deine Daten liegen nur auf diesem Gerät – ohne Konto und ohne Server. Speichere ab und zu eine Sicherung, z. B. über „In Dateien sichern“ in iCloud Drive.</p>
+  if (typeof viewSync === 'function') h += viewSync();
+  h += `<h2>Sicherung als Datei</h2><div class="card">
+    <p class="muted small">Deine Daten liegen auf diesem Gerät. Zusätzlich zur Cloud-Sicherung kannst du sie als Datei exportieren, z. B. über „In Dateien sichern“ in iCloud Drive.</p>
     <button class="btn block" data-action="export">Sicherung exportieren</button>
     <button class="btn ghost block mt8" data-action="import">Sicherung importieren</button>
     <input type="file" id="import-file" accept=".json,application/json" hidden></div>`;
@@ -950,7 +952,9 @@ document.addEventListener('click', e => {
       }
       break;
     case 'close-modal': closeModal(); break;
-    default: if (typeof foodAction === 'function') foodAction(d.action, d);
+    default:
+      if (d.action.startsWith('sync-') && typeof syncAction === 'function') syncAction(d.action, d);
+      else if (typeof foodAction === 'function') foodAction(d.action, d);
   }
 });
 
