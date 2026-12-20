@@ -1,5 +1,5 @@
-﻿// Service Worker: hÃ¤lt die App offline verfÃ¼gbar (z. B. ohne Netz im Fitnessstudio).
-// Bei jeder neuen Version CACHE hochzÃ¤hlen.
+// Service Worker: hält die App offline verfügbar (z. B. ohne Netz im Fitnessstudio).
+// Bei jeder neuen Version CACHE hochzählen.
 const CACHE = 'gym-v6';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'food.js', 'diary.js', 'manifest.webmanifest',
