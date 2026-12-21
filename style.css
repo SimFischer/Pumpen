@@ -524,3 +524,28 @@ span.ing-img { background: var(--surface2); }
 .comp span:last-child { font-size: 12px; color: var(--muted); font-weight: 500; }
 .w-row > span { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .w-more { font-size: 11.5px; line-height: 1.3; }
+
+/* Freies Training, Live-Timer, Schritte */
+.fr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fr-two > *, .fr-nums > * { min-width: 0; }
+.fr-ex { padding: 10px 0; border-top: 1px solid var(--border); }
+.fr-ex:first-child { border-top: 0; padding-top: 0; }
+.fr-name { display: flex; gap: 4px; align-items: center; }
+.fr-nums { display: flex; gap: 8px; margin-top: 6px; }
+.fr-nums label { flex: 1; font-size: 12px; color: var(--muted); }
+.fr-add { margin-top: 4px; }
+.lv { text-align: center; padding-top: 12px; }
+.lv-time { font-size: 104px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
+.lv-now { padding: 22px 14px; }
+.lv-ex { font-size: 26px; font-weight: 700; line-height: 1.35; }
+.lv-ex b { color: var(--accent); }
+.lv-ex small { font-size: 16px; color: var(--muted); }
+.lv-round { min-height: 72px; font-size: 20px; }
+.lv-btns .btn { flex: 1; }
+.st-main { display: flex; align-items: baseline; gap: 8px; margin: 6px 0; }
+.st-main b { font-size: 30px; }
+.st-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; }
+.st-bars div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); }
+.st-bars i { width: 100%; min-height: 3px; border-radius: 5px; background: #4a505b; }
+.st-bars i.ok { background: var(--accent); }
+#st-text { width: 100%; font: inherit; color: var(--text); background: var(--surface2); border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; }

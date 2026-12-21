@@ -79,6 +79,8 @@ function defaultState() {
     sessions: [],
     weights: [],
     active: null,
+    emom: null,
+    steps: {},
     food: null,
     settings: { rest: 90 },
   };
@@ -93,6 +95,8 @@ function normalize(d) {
     sessions: Array.isArray(d.sessions) ? d.sessions : [],
     weights: Array.isArray(d.weights) ? d.weights : [],
     active: d.active || null,
+    emom: d.emom || null,
+    steps: d.steps && typeof d.steps === 'object' ? d.steps : {},
     food: d.food || null,
     settings: { ...base.settings, ...(d.settings || {}) },
   };
@@ -115,13 +119,13 @@ const sessionsDesc = () => [...S.sessions].sort((a, b) => b.start - a.start);
 const sessionsAsc = () => [...S.sessions].sort((a, b) => a.start - b.start);
 
 function setStats(sets) {
-  let best = null, maxKg = 0, vol = 0, maxReps = 0;
+  let best = null, maxKg = 0, vol = 0, maxReps = 0, sumReps = 0;
   for (const st of sets) {
     const v = e1rm(st.kg, st.reps);
-    vol += st.kg * st.reps; maxKg = Math.max(maxKg, st.kg); maxReps = Math.max(maxReps, st.reps);
+    vol += st.kg * st.reps; sumReps += st.reps; maxKg = Math.max(maxKg, st.kg); maxReps = Math.max(maxReps, st.reps);
     if (!best || v > best.v || (v === best.v && st.reps > best.reps)) best = { ...st, v };
   }
-  return { best, e1rm: best ? best.v : 0, maxKg, vol, maxReps };
+  return { best, e1rm: best ? best.v : 0, maxKg, vol, maxReps, sumReps };
 }
 
 // Verlauf einer Übung (älteste zuerst), über alle Pläne hinweg – gleiche Übung = gleicher Name.
@@ -161,7 +165,7 @@ function nextPlan() {
   if (!S.plans.length) return null;
   const cp = cyclePlans();
   if (cp.length) return cp.find(p => !S.cycle.done.includes(p.id)) || cp[0];
-  const last = sessionsDesc()[0];
+  const last = sessionsDesc().find(s => S.plans.some(p => p.id === s.planId)); // freie Trainings verschieben den Plan nicht
   if (!last) return S.plans[0];
   const i = S.plans.findIndex(p => p.id === last.planId);
   return i < 0 ? S.plans[0] : S.plans[(i + 1) % S.plans.length];
@@ -209,6 +213,7 @@ function go(tab, sub = null) {
 function view() {
   if (ui.sub?.type === 'session') return viewSession(ui.sub.id);
   if (ui.sub?.type === 'plan') return viewPlanEdit(ui.sub.id);
+  if (ui.sub?.type === 'free') return viewFree();
   if (ui.sub?.type === 'recipe') return viewRecipe(ui.sub.id, ui.sub.f, ui.sub.di, ui.sub.mi);
   if (ui.sub?.type === 'recipe-edit') return viewRecipeEdit();
   switch (ui.tab) {
@@ -216,7 +221,7 @@ function view() {
     case 'weight': return viewWeight();
     case 'food': return viewFood();
     case 'more': return viewMore();
-    default: return S.active ? viewWorkout() : viewHome();
+    default: return S.emom ? viewLive() : S.active ? viewWorkout() : viewHome();
   }
 }
 
@@ -277,6 +282,8 @@ function viewHome() {
     h += `<div class="card"><p>Du hast noch keinen Trainingsplan.</p><button class="btn primary block" data-action="tab" data-tab="more">Plan anlegen</button></div>`;
   }
 
+  h += freeCard();
+
   // Ringe: Zykluswoche + heute gegessen
   const cp = cyclePlans(), T = targets(), todayK = dayTotals(isoDate(now)).k;
   const doneW = cp.filter(p => S.cycle.done.includes(p.id)).length;
@@ -302,6 +309,7 @@ function viewHome() {
     <div class="tile"><span>Diesen Monat</span><b>${sess.filter(s => s.date >= ms).length}</b><span>Trainings</span></div>
     <div class="tile"><span>Gewicht</span><b>${w ? fmt(w.kg) : '–'}</b><span>${w ? 'kg' : 'noch leer'}</span></div>
   </div>`;
+  h += stepsCard();
   const others = S.plans.filter(p => p !== next);
   if (others.length) {
     h += `<h2>${others.length > 1 ? 'Andere Einheiten' : 'Anderer Plan'}</h2>`;
@@ -317,7 +325,7 @@ function viewHome() {
 
 function sessionRow(s) {
   return `<button class="card row-link" data-action="open-session" data-id="${s.id}">
-    <div><h3>${esc(s.planName)}</h3><div class="muted small">${fmtDate(s.date)} · ${durMin(s)} Min. · ${sessSets(s)} Sätze · ${fmt(sessVol(s) / 1000, 1)} t</div></div>
+    <div><h3>${esc(s.planName)}</h3><div class="muted small">${fmtDate(s.date)} · ${sessMeta(s)}</div></div>
     <span class="chev">›</span></button>`;
 }
 
@@ -547,6 +555,7 @@ setInterval(() => {
 function viewSession(id) {
   const s = S.sessions.find(x => x.id === id);
   if (!s) { ui.sub = null; return view(); }
+  if (s.free) return backBtn() + `<h1>${esc(s.planName)}</h1>` + freeDetail(s) + `<button class="btn danger block mt8" data-action="del-session" data-id="${s.id}">Training löschen</button>`;
   let h = backBtn() + `<h1>${esc(s.planName)}</h1>
     <p class="muted">${fmtDate(s.date)} · ${durMin(s)} Min. · ${sessSets(s)} Sätze · Volumen ${fmt(sessVol(s), 0)} kg</p>`;
   s.exercises.forEach(e => {
@@ -607,6 +616,7 @@ const METRICS = {
   e1rm: { label: 'Max (1RM)', unit: 'kg', info: 'Aus Gewicht und Wiederholungen geschätztes Maximalgewicht für 1 Wiederholung. So lassen sich z. B. 80 kg × 10 und 85 kg × 6 fair vergleichen.' },
   maxKg: { label: 'Top-Gewicht', unit: 'kg', info: 'Das höchste Gewicht, das du im Training bewegt hast.' },
   vol: { label: 'Volumen', unit: 'kg', info: 'Summe aus Gewicht × Wiederholungen aller Sätze dieser Übung.' },
+  sumReps: { label: 'Gesamt-Wdh.', unit: 'Wdh.', info: 'Alle Wiederholungen dieser Übung in einem Training. Gut für EMOM und Calisthenics.' },
   maxReps: { label: 'Max. Wdh.', unit: 'Wdh.', info: 'Die meisten Wiederholungen in einem Satz (Übung ohne Zusatzgewicht).' },
 };
 
@@ -643,7 +653,7 @@ function viewStats() {
 
   const hist = exerciseHistory(ui.statEx);
   const bodyweight = hist.every(x => x.maxKg === 0);
-  const avail = bodyweight ? ['maxReps', 'vol'] : ['e1rm', 'maxKg', 'vol'];
+  const avail = bodyweight ? ['maxReps', 'sumReps'] : ['e1rm', 'maxKg', 'vol'];
   const metric = avail.includes(ui.metric) ? ui.metric : avail[0];
   const M = METRICS[metric];
 
@@ -664,7 +674,7 @@ function viewStats() {
   [...hist].reverse().slice(0, 20).forEach(x => {
     h += `<button class="card row-link" data-action="open-session" data-id="${x.s.id}"><div>
       <div class="hist-head"><b>${fmtDate(x.s.date)}</b></div>
-      <div class="muted small">${x.sets.map(fmtSet).join(' · ')}</div></div><span class="chev">›</span></button>`;
+      <div class="muted small">${x.s.free ? `${esc(x.s.planName)}: ${x.sets.length} × ${fmtSet(x.sets[0])}` : x.sets.map(fmtSet).join(' · ')}</div></div><span class="chev">›</span></button>`;
   });
   return h;
 }
@@ -1022,6 +1032,7 @@ document.addEventListener('click', e => {
     case 'close-modal': closeModal(); break;
     default:
       if (d.action.startsWith('sync-') && typeof syncAction === 'function') syncAction(d.action, d);
+      else if (/^(free|step)-/.test(d.action)) freeAction(d.action, d);
       else if (typeof foodAction === 'function') foodAction(d.action, d);
   }
 });
