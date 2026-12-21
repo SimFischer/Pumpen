@@ -101,9 +101,9 @@ function viewToday(T) {
   const t = dayTotals(date);
   const shift = n => { const d = parseISO(date); d.setDate(d.getDate() + n); return isoDate(d); };
   const label = date === today ? 'Heute' : fmtDate(date);
-  let h = `<div class="day-nav"><button class="icon-btn" data-action="diary-day" data-d="${shift(-1)}" aria-label="Vortag">‹</button>
+  let h = `<div class="day-nav"><button class="icon-btn" data-action="diary-day" data-d="${shift(-1)}" aria-label="Vortag">${ico('chevL')}</button>
     <b>${label}${date === today ? `<span class="muted small"> · ${fmtDate(date)}</span>` : ''}</b>
-    <button class="icon-btn" data-action="diary-day" data-d="${shift(1)}" ${date >= today ? 'disabled' : ''} aria-label="Nächster Tag">›</button></div>`;
+    <button class="icon-btn" data-action="diary-day" data-d="${shift(1)}" ${date >= today ? 'disabled' : ''} aria-label="Nächster Tag">${ico('chev')}</button></div>`;
 
   const left = T ? T.kcal - t.k : null;
   h += `<div class="card today-card">
@@ -121,9 +121,9 @@ function viewToday(T) {
     </div>` : `<p class="explain">Unter „Bedarf“ dein Ziel berechnen, dann siehst du hier, wie viel noch fehlt.</p>`}
   </div>
   <div class="add-row">
-    <button class="add-btn" data-action="diary-search"><span>🔍</span>Suchen</button>
-    <button class="add-btn" data-action="diary-scan"><span>▥</span>Barcode</button>
-    <button class="add-btn" data-action="diary-manual"><span>✎</span>Eigener</button>
+    <button class="add-btn" data-action="diary-search"><span>${ico('search')}</span>Suchen</button>
+    <button class="add-btn" data-action="diary-scan"><span>${ico('barcode')}</span>Barcode</button>
+    <button class="add-btn" data-action="diary-manual"><span>${ico('edit')}</span>Eigener</button>
   </div>`;
 
   const pd = planDay(date);

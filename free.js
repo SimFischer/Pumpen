@@ -44,11 +44,11 @@ function sessMeta(s) {
 }
 
 function freeCard() {
-  return `<div class="card"><h3>Anderes Training</h3>
-    <p class="muted small">EMOM, Calisthenics, Training mit Freunden oder ein anderer Sport. Zählt für deine Streak, dein Plan wartet solange.</p>
-    <div class="row-btns"><button class="btn sm" data-action="free-new" data-t="emom">⏱ EMOM</button>
-      <button class="btn sm" data-action="free-new" data-t="sets">Calisthenics</button>
-      <button class="btn sm" data-action="free-new" data-t="sport">Sport</button></div></div>`;
+  return `<h2>Anderes Training</h2><div class="add-row">
+      <button class="add-btn" data-action="free-new" data-t="emom"><span>${ico('timer')}</span>EMOM</button>
+      <button class="add-btn" data-action="free-new" data-t="sets"><span>${ico('bar')}</span>Calisthenics</button>
+      <button class="add-btn" data-action="free-new" data-t="sport"><span>${ico('run')}</span>Sport</button></div>
+    <p class="explain">Zählt für deine Streak. Dein Plan wartet solange.</p>`;
 }
 
 function viewFree() {
@@ -78,7 +78,7 @@ function viewFree() {
   if (timed) h += `<div class="card"><label class="lbl">${f.type === 'emom' ? 'Geschaffte Intervalle' : 'Geschaffte Runden'}<input inputmode="numeric" data-fr="rounds" value="${f.rounds ?? ''}" placeholder="${f.type === 'emom' ? `alle ${freeSlots(f)}` : 'z. B. 8'}"></label>
     <div id="fr-sum">${freeTotals(f)}</div></div>`;
   h += `<label class="lbl">Notiz (optional)<input data-fr="note" value="${esc(f.note)}" placeholder="z. B. wie es lief" autocomplete="off"></label>`;
-  if (timed && !f.id && !f.live) h += `<button class="btn primary block mt glow" data-action="free-live">▶ Mit Timer starten</button>
+  if (timed && !f.id && !f.live) h += `<button class="btn primary block mt glow" data-action="free-live">${ico('play')} Mit Timer starten</button>
     <button class="btn block mt8" data-action="free-save">Schon gemacht: speichern</button>`;
   else h += `<button class="btn primary block mt" data-action="free-save">Speichern</button>`;
   return h;
@@ -156,7 +156,7 @@ function viewLive() {
     ${f.type === 'emom' && f.alt && f.ex.length > 1 && n + 1 < slots ? `<p class="muted">Danach: ${nx.r}× ${esc(nx.n)}</p>` : ''}
     ${f.type === 'amrap' ? `<button class="btn primary block lv-round" data-action="free-round" data-v="1">Runde geschafft · ${L.rounds}</button>
       ${L.rounds ? `<button class="btn ghost block mt8" data-action="free-round" data-v="-1">− Runde zurücknehmen</button>` : ''}` : ''}
-    <div class="row-btns lv-btns"><button class="btn" data-action="free-pause">${L.paused ? '▶ Weiter' : 'Pause'}</button>
+    <div class="row-btns lv-btns"><button class="btn" data-action="free-pause">${L.paused ? 'Weiter' : 'Pause'}</button>
       <button class="btn" data-action="free-stop">Beenden</button></div>
     <button class="btn danger block mt8" data-action="free-cancel">Abbrechen</button>
     <p class="explain">Töne kündigen den Wechsel an. Schalte dafür am iPhone den Stummmodus aus und lass die App geöffnet.</p></div>`;
@@ -204,7 +204,7 @@ function stepsCard() {
   const today = isoDate(new Date()), goal = S.settings.steps || 8000, v = S.steps[today];
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return isoDate(d); });
   const max = Math.max(goal, ...days.map(d => S.steps[d] || 0)), known = days.filter(d => S.steps[d] != null);
-  return `<div class="card"><div class="cyc-head"><b>👟 Schritte</b><span class="muted small">Ziel ${fmt(goal, 0)}</span></div>
+  return `<h2>Schritte</h2><div class="card"><div class="cyc-head"><b>Letzte 7 Tage</b><span class="muted small">Ziel ${fmt(goal, 0)}</span></div>
     <div class="st-main"><b>${v != null ? fmt(v, 0) : '–'}</b><span class="muted small">heute${known.length ? ` · Schnitt ${fmt(known.reduce((s, d) => s + S.steps[d], 0) / known.length, 0)}` : ''}</span></div>
     <div class="st-bars">${days.map(d => `<div><i class="${(S.steps[d] || 0) >= goal ? 'ok' : ''}" style="height:${(S.steps[d] || 0) / max * 48}px"></i><span>${WD[parseISO(d).getDay()]}</span></div>`).join('')}</div>
     <div class="row-btns"><button class="btn sm" data-action="step-open">Vom iPhone holen</button><button class="btn ghost sm" data-action="step-edit">Eintragen</button></div></div>`;

@@ -565,7 +565,7 @@ function viewFood() {
   const T = targets();
   if (!ui.foodTab) ui.foodTab = T ? 'today' : 'need';
   const tabs = [['today', 'Heute'], ['plan', 'Plan'], ['shop', 'Einkauf'], ['recipes', 'Rezepte'], ['need', 'Bedarf']];
-  let h = `<div class="page-head"><div class="eyebrow">Ernährung</div><h1>Essen</h1></div>
+  let h = `<div class="page-head"><h1>Essen</h1></div>
     <div class="seg seg-tabs">${tabs.map(([k, l]) =>
     `<button class="${ui.foodTab === k ? 'on' : ''}" data-action="food-tab" data-t="${k}">${l}</button>`).join('')}</div>`;
   if (ui.foodTab === 'today') return h + viewToday(T);
@@ -640,7 +640,7 @@ function viewMealPlan(T) {
     <label class="lbl" style="margin-top:10px">Wie viele Tage planen?</label>
     <div class="seg">${[1, 3, 5, 7].map(n => `<button class="${fd.days === n ? 'on' : ''}" data-action="food-days" data-n="${n}">${n} ${n === 1 ? 'Tag' : 'Tage'}</button>`).join('')}</div>
     <button class="btn primary block" data-action="food-gen">${plan ? 'Neuen Plan erstellen' : 'Plan erstellen'}</button>
-    ${plan ? '<p class="explain">Angebrochene Packungen werden an den Folgetagen gezielt aufgebraucht. Mit ↻ tauschst du einzelne Gerichte.</p>' : ''}
+    ${plan ? '<p class="explain">Angebrochene Packungen werden an den Folgetagen gezielt aufgebraucht. Mit den Pfeilen tauschst du einzelne Gerichte.</p>' : ''}
   </div>`;
   if (!plan) return h + `<div class="card muted small">Die App stellt dir aus ${ALL().length} Rezepten einen Plan zusammen, der zu deinem Kalorien- und Eiweißziel und deinem Rhythmus passt – inklusive Einkaufsliste.</div>`;
   const alloc = allocate(plan);
@@ -655,16 +655,16 @@ function viewMealPlan(T) {
       h += `<div class="meal">
         ${cover(r, 'thumb')}
         <button class="meal-main" data-action="food-recipe" data-id="${r.id}" data-f="${ml.f}" data-d="${di}" data-m="${mi}">
-          <span class="meal-slot">${ml.slot}<span class="meal-time">⏱ ${r.min} Min.</span></span><b>${esc(r.name)}</b>
+          <span class="meal-slot">${ml.slot}<span class="meal-time">${ico('clock')} ${r.min} Min.</span></span><b>${esc(r.name)}</b>
           <span class="muted small">${fmtFactor(ml.f)} · ${fmt(x.k, 0)} kcal · ${fmt(x.p, 0)} g Eiweiß</span>
-          ${rests.length ? `<span class="rest-tag">♻️ Reste: ${esc(rests.join(', '))}</span>` : ''}</button>`;
+          ${rests.length ? `<span class="rest-tag">${ico('leaf')} Reste: ${esc(rests.join(', '))}</span>` : ''}</button>`;
       h += `
-        ${ml.fixed ? '<span class="icon-btn dim" title="Festes Frühstück">📌</span>' : `<button class="icon-btn" data-action="food-swap" data-d="${di}" data-m="${mi}" aria-label="Gericht tauschen">↻</button>`}
+        ${ml.fixed ? '<span class="icon-btn dim" title="Festes Frühstück">' + ico('pin') + '</span>' : `<button class="icon-btn" data-action="food-swap" data-d="${di}" data-m="${mi}" aria-label="Gericht tauschen">${ico('swap')}</button>`}
       </div>`;
     });
     h += `</div>`;
   });
-  h += `<button class="btn block" data-action="food-tab" data-t="shop">🛒 Zur Einkaufsliste</button>
+  h += `<button class="btn block" data-action="food-tab" data-t="shop">${ico('cart')} Zur Einkaufsliste</button>
     <p class="explain center">Salz, Pfeffer und Gewürze sind nicht eingerechnet. Alle Nährwerte sind Richtwerte.</p>`;
   return h;
 }
@@ -689,7 +689,7 @@ function viewShop() {
       const i = ING[x.id], ok = fd.checked[x.id], p = selProduct(x.id);
       h += `<div class="shop-item${ok ? ' ok' : ''}">
         <button class="chk" data-action="food-check" data-id="${x.id}" aria-label="abhaken">${ok ? '✓' : ''}</button>
-        <button class="shop-thumb" data-action="food-product" data-id="${x.id}" aria-label="Produkt ansehen">${p ? `<img src="${prodImg(p)}" alt="" loading="lazy" onerror="this.remove()">` : '🛒'}</button>
+        <button class="shop-thumb" data-action="food-product" data-id="${x.id}" aria-label="Produkt ansehen">${p ? `<img src="${prodImg(p)}" alt="" loading="lazy" onerror="this.remove()">` : ico('cart')}</button>
         <button class="shop-main" data-action="food-product" data-id="${x.id}">
           <b>${esc(i.n)}</b>${i.keep ? '<span class="tag">Vorrat</span>' : ''}
           ${p ? `<span class="shop-brand">${esc(p.b)} · ${esc(p.n)}${p.q ? ' · ' + esc(p.q) : ''}</span>` : ''}
@@ -709,7 +709,7 @@ function productSheet(id, ctx = null) {
   const i = ING[id], fd = F(), plan = fd.plan, p = selProduct(id), list = productsFor(id);
   const x = plan ? shoppingList(plan).find(y => y.id === id) : null;
   let h = `<div class="ps-head">
-      ${p ? `<img class="ps-img" src="${prodImg(p, 400)}" alt="" onerror="this.remove()">` : '<div class="ps-img ps-none">🛒</div>'}
+      ${p ? `<img class="ps-img" src="${prodImg(p, 400)}" alt="" onerror="this.remove()">` : '<div class="ps-img ps-none">' + ico('cart') + '</div>'}
       <div><div class="eyebrow">${esc(i.aisle)}</div><h2 class="ps-title">${esc(i.n)}</h2>
         ${p ? `<div class="small"><span class="st-tag ${p.st.toLowerCase()}">${p.st}</span> <b>${esc(p.b)}</b> · ${esc(p.n)}${p.q ? ' · ' + esc(p.q) : ''}</div>` : ''}
         <div class="muted small">Gerechnet mit: ${esc(i.packL)}${i.tip ? ' · ' + esc(i.tip) : ''}</div></div>
@@ -726,7 +726,7 @@ function productSheet(id, ctx = null) {
           const cur = ctx && ctx.di === u.di && ctx.mi === u.mi; return `<span class="pack-seg ${c}${cur ? ' cur' : ''}" style="width:${u.g / i.pack * 100}%"></span>`; }).join('')}${pk.left > 1 ? `<span class="pack-seg left" style="width:${pk.left / i.pack * 100}%"></span>` : ''}</div>
         <div class="pack-legend">${ord.map((u, n) => { const g = pk.uses.filter(v => v.di === u.di && v.mi === u.mi).reduce((s, v) => s + v.g, 0), ml = plan.days[u.di].meals[u.mi];
           const cur = ctx && ctx.di === u.di && ctx.mi === u.mi;
-          return `<div class="pl${cur ? ' cur' : ''}"><i class="${colors[n % colors.length]}"></i><span><b>${dayShort(plan, u.di)}, ${esc(ml.slot)}</b> · ${esc(R(ml.id).name)}${u.rest ? ' <span class="rest-mini">♻️ Rest</span>' : ''}</span><em>${fmtAmt(id, g)}</em></div>`; }).join('')}
+          return `<div class="pl${cur ? ' cur' : ''}"><i class="${colors[n % colors.length]}"></i><span><b>${dayShort(plan, u.di)}, ${esc(ml.slot)}</b> · ${esc(R(ml.id).name)}${u.rest ? ' <span class="rest-mini">' + ico('leaf') + ' Rest</span>' : ''}</span><em>${fmtAmt(id, g)}</em></div>`; }).join('')}
           ${pk.left > 1 ? `<div class="pl"><i class="left"></i><span class="muted">Übrig${i.keep ? ' – bleibt im Vorrat' : k === x.alloc.packs.length - 1 ? ' – für den nächsten Plan' : ''}</span><em>${fmtAmt(id, pk.left)}</em></div>` : ''}
         </div></div>`;
     });
@@ -773,15 +773,15 @@ function swapSheet(di, mi) {
     <p class="muted small">${esc(ml.slot)} · ${slotLabel(ml.type)}. Oben stehen Gerichte, die deine angebrochenen Packungen nutzen und wenig Neues brauchen.</p>
     ${opts.map(o => { const m = recipeMacros(o.r, ml.f); return `<button class="swap-row" data-action="food-swap-pick" data-d="${di}" data-m="${mi}" data-id="${o.r.id}">
       ${cover(o.r, 'thumb')}<span class="swap-main"><b>${esc(o.r.name)}</b>
-      <span class="muted small">⏱ ${o.r.min} Min. · ${fmt(m.k, 0)} kcal · ${fmt(m.p, 0)} g Eiweiß</span>
-      ${o.uses.length ? `<span class="rest-tag">♻️ nutzt: ${esc(o.uses.join(', '))}</span>` : ''}
-      ${o.buy.length ? `<span class="buy-tag">🛒 neu kaufen: ${esc(o.buy.join(', '))}</span>` : '<span class="rest-tag">✓ nichts Neues kaufen</span>'}</span></button>`; }).join('') || '<p class="muted">Keine Alternative gefunden.</p>'}
+      <span class="muted small">${ico('clock')} ${o.r.min} Min. · ${fmt(m.k, 0)} kcal · ${fmt(m.p, 0)} g Eiweiß</span>
+      ${o.uses.length ? `<span class="rest-tag">${ico('leaf')} nutzt: ${esc(o.uses.join(', '))}</span>` : ''}
+      ${o.buy.length ? `<span class="buy-tag">${ico('cart')} neu kaufen: ${esc(o.buy.join(', '))}</span>` : '<span class="rest-tag">✓ nichts Neues kaufen</span>'}</span></button>`; }).join('') || '<p class="muted">Keine Alternative gefunden.</p>'}
     <button class="btn ghost block mt8" data-action="close-modal">Abbrechen</button>`);
 }
 
 function viewRecipes() {
   const flt = ui.recipeFilter;
-  let h = `<div class="chips">${[['alle', `Alle ${ALL().length}`], ['schnell', `⏱ ≤ ${QUICK} Min.`], ...Object.entries(MEAL_TYPES), ['mine', '★ Eigene']].map(([k, l]) =>
+  let h = `<div class="chips">${[['alle', `Alle ${ALL().length}`], ['schnell', `${ico('clock')} ≤ ${QUICK} Min.`], ...Object.entries(MEAL_TYPES), ['mine', '★ Eigene']].map(([k, l]) =>
     `<button class="chip${flt === k ? ' on' : ''}" data-action="food-filter" data-k="${k}">${l}</button>`).join('')}</div><div class="rgrid">`;
   const list = ALL().filter(r => flt === 'alle' || (flt === 'mine' ? r.own : flt === 'schnell' ? r.min <= QUICK : fits(r, flt)));
   if (flt === 'mine' && !list.length) h += `</div><div class="card muted small">Noch keine eigenen Rezepte. Leg dein Lieblingsgericht an – die App rechnet die Nährwerte aus und nimmt es mit in den Essensplan.</div><div class="rgrid">`;
@@ -801,21 +801,21 @@ function viewRecipe(id, f = 1, di = null, mi = null) {
   if (!r) { ui.sub = null; return view(); }
   const m = recipeMacros(r, f);
   const opts = [...new Set([1, 1.5, 2, f])].sort((a, b) => a - b);
-  return backBtn() + cover(r, 'big') + `<div class="meal-slot" style="margin-top:14px">${MEAL_TYPES[r.type]} · ⏱ ${r.min} Min.</div><h1>${esc(r.name)}</h1>
-    ${r.video ? `<a class="btn video-btn block center" href="${esc(r.video)}" target="_blank" rel="noopener">▶ Video ansehen</a>` : ''}
+  return backBtn() + cover(r, 'big') + `<div class="meal-slot" style="margin-top:14px">${MEAL_TYPES[r.type]} · ${ico('clock')} ${r.min} Min.</div><h1>${esc(r.name)}</h1>
+    ${r.video ? `<a class="btn video-btn block center" href="${esc(r.video)}" target="_blank" rel="noopener">${ico('play')} Video ansehen</a>` : ''}
     <div class="seg">${opts.map(v => `<button class="${v === f ? 'on' : ''}" data-action="food-portion" data-f="${v}">${fmtFactor(v)}</button>`).join('')}</div>
     <div class="tiles four"><div class="tile"><b>${fmt(m.k, 0)}</b><span>kcal</span></div><div class="tile"><b>${fmt(m.p, 0)} g</b><span>Eiweiß</span></div>
       <div class="tile"><b>${fmt(m.c, 0)} g</b><span>Kohlenh.</span></div><div class="tile"><b>${fmt(m.f, 0)} g</b><span>Fett</span></div></div>
     <h2>Zutaten</h2><div class="card">${r.ing.map(([iid, g]) =>
       { const src = ctx && ingSource(alloc, iid, ctx.di, ctx.mi), p = selProduct(iid);
-        const note = !ctx ? '' : ING[iid].keep ? '<small class="muted">aus dem Vorrat</small>' : src?.rest ? `<small class="rest-mini">♻️ Rest vom ${dayShort(plan, src.rest.di)}</small>` : '<small class="muted">neue Packung</small>';
+        const note = !ctx ? '' : ING[iid].keep ? '<small class="muted">aus dem Vorrat</small>' : src?.rest ? `<small class="rest-mini">${ico('leaf')} Rest vom ${dayShort(plan, src.rest.di)}</small>` : '<small class="muted">neue Packung</small>';
         return `<button class="ing-row" data-action="food-product" data-id="${iid}"${ctx ? ` data-d="${ctx.di}" data-m="${ctx.mi}"` : ''}>
           ${p ? `<img class="ing-img" src="${prodImg(p)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="ing-img"></span>'}
           <span class="ing-n">${esc(ING[iid].n)}${note}</span><b>${fmtAmt(iid, g * f)}</b></button>`; }).join('')}
       <p class="explain">Dazu: Salz, Pfeffer und Gewürze nach Geschmack.</p></div>
     ${r.steps.length ? '' : '<!--'}<h2>Zubereitung</h2><div class="card"><ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>${r.steps.length ? '' : '-->'}
     <button class="btn block" data-action="diary-add-recipe" data-id="${r.id}" data-f="${f}">＋ Als gegessen eintragen</button>
-    ${r.own ? `<button class="btn ghost block mt8" data-action="re-edit" data-id="${r.id}">✎ Rezept bearbeiten</button>` : ''}`;
+    ${r.own ? `<button class="btn ghost block mt8" data-action="re-edit" data-id="${r.id}">${ico('edit')} Rezept bearbeiten</button>` : ''}`;
 }
 
 // ---------- Aktionen ----------

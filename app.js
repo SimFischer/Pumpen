@@ -82,7 +82,7 @@ function defaultState() {
     emom: null,
     steps: {},
     food: null,
-    settings: { rest: 90 },
+    settings: { rest: 90, name: 'Simon' },
   };
 }
 function normalize(d) {
@@ -225,13 +225,33 @@ function view() {
   }
 }
 
-const backBtn = () => `<button class="back" data-action="back">‹ Zurück</button>`;
+// Einheitliche Linien-Icons statt Emojis
+const ICONS = {
+  flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-1.8.800-3 1.8-4 .3 1.3 1 2 1.7 2.300C10.3 8.5 10.5 5.5 12 3z"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/>',
+  timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.500v4l2.5 1.500M9.5 2.500h5M12 2.500V6"/>',
+  bar: '<path d="M3 5h18M7 5v3M17 5v3M12 11.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 6.500l2.5 7.500v7M17 6.500L14.5 14v7M9.5 14h5"/>',
+  run: '<circle cx="15" cy="4.5" r="1.8"/><path d="M5 11l3.5-3.500L13 9l-2.5 5 3.5 2.500V21M10.5 14L8 18H4M13 9l2.5 3H19"/>',
+  dumbbell: '<path d="M6 6v12M3 9v6M18 6v12M21 9v6M6 12h12"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  barcode: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M20 6v12"/>',
+  edit: '<path d="M4 20l1-4.500L16 4.500l3.5 3.500L8.5 19 4 20zM13.5 7l3.5 3.5"/>',
+  cart: '<path d="M3 4h2.500l2.2 11h10.500L20.5 7.500H6.3"/><circle cx="9" cy="19" r="1.3"/><circle cx="17" cy="19" r="1.3"/>',
+  leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-12 14M5 19c2-5 5-7.5 9-9"/>',
+  pin: '<path d="M9 4h6l-1 6 3 3H7l3-3-1-6zM12 13v7"/>',
+  swap: '<path d="M4 9h14l-3.5-3.500M20 15H6l3.5 3.5"/>',
+  trophy: '<path d="M8 4h8v6a4 4 0 0 1-8 0V4zM8 6H4.500c0 3 1.2 5 3.7 5M16 6h3.500c0 3-1.2 5-3.7 5M12 14v5M8.5 20h7"/>',
+  play: '<path d="M8 5.500v13l10.5-6.500L8 5.500z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  chev: '<path d="M9.5 6l6 6-6 6"/>',
+  chevL: '<path d="M14.5 6l-6 6 6 6"/>',
+};
+const ico = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+
+const backBtn = () => `<button class="back" data-action="back">${ico('chevL')}Zurück</button>`;
 
 // ---------- Startseite ----------
-function greeting() {
-  const h = new Date().getHours();
-  return h < 11 ? 'Guten Morgen' : h < 18 ? 'Auf geht’s!' : 'Guten Abend';
-}
+const greeting = () => `Moin${S.settings.name ? ' ' + esc(S.settings.name) : ''}`;
 
 // Wie viele Wochen in Folge mindestens einmal trainiert (die laufende Woche zählt, wenn schon trainiert)
 function weekStreak() {
@@ -259,12 +279,10 @@ function viewHome() {
   const sess = sessionsDesc();
   const next = nextPlan();
   const weekStart = isoDate(mondayOf(new Date()));
-  const ms = monthStartISO();
-  const w = weightsAsc().at(-1);
   const now = new Date();
   const streak = weekStreak();
   let h = `<div class="page-head"><div class="eyebrow">${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][now.getDay()]}, ${now.getDate()}. ${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][now.getMonth()]}</div>
-    <div class="head-row"><h1>${greeting()}</h1>${streak > 1 ? `<span class="streak">🔥 ${streak} Wochen</span>` : ''}</div></div>`;
+    <div class="head-row"><h1>${greeting()}</h1>${streak > 1 ? `<span class="streak">${ico('flame')}${streak} Wochen</span>` : ''}</div></div>`;
 
   if (next) {
     const names = next.exercises.map(e => esc(e.name));
@@ -282,19 +300,23 @@ function viewHome() {
     h += `<div class="card"><p>Du hast noch keinen Trainingsplan.</p><button class="btn primary block" data-action="tab" data-tab="more">Plan anlegen</button></div>`;
   }
 
-  h += freeCard();
+  h += weekCard(sess);
 
-  // Ringe: Zykluswoche + heute gegessen
+  // Ringe: Zykluswoche, Kalorien und Schritte
   const cp = cyclePlans(), T = targets(), todayK = dayTotals(isoDate(now)).k;
   const doneW = cp.filter(p => S.cycle.done.includes(p.id)).length;
   const inWeek = sess.filter(s => s.date >= weekStart).length;
+  const steps = S.steps[isoDate(now)] || 0, goal = S.settings.steps || 8000;
   h += `<div class="card rings">
     <button class="ring-box" data-action="tab" data-tab="more">
-      ${ring(cp.length ? doneW : inWeek, cp.length || 4, 92, 10, `<b>${cp.length ? doneW : inWeek}/${cp.length || 4}</b>`)}
-      <span class="muted small">${cp.length ? 'Einheiten diese Zykluswoche' : 'Trainings diese Woche'}</span></button>
+      ${ring(cp.length ? doneW : inWeek, cp.length || 4, 84, 8, `<b>${cp.length ? doneW : inWeek}/${cp.length || 4}</b>`)}
+      <b>Einheiten</b><span class="muted small">${cp.length ? 'Zykluswoche' : 'diese Woche'}</span></button>
     <button class="ring-box" data-action="food-tab" data-t="today">
-      ${ring(todayK, T?.kcal || 1, 92, 10, `<b>${fmt(todayK, 0)}</b><small>kcal</small>`)}
-      <span class="muted small">${T ? `von ${fmt(T.kcal, 0)} kcal heute` : 'heute gegessen'}</span></button>
+      ${ring(todayK, T?.kcal || 1, 84, 8, `<b>${fmt(todayK, 0)}</b>`)}
+      <b>Kalorien</b><span class="muted small">${T ? `von ${fmt(T.kcal, 0)}` : 'heute'}</span></button>
+    <button class="ring-box" data-action="step-open">
+      ${ring(Math.min(steps, goal), goal, 84, 8, `<b>${fmt(steps, 0)}</b>`)}
+      <b>Schritte</b><span class="muted small">von ${fmt(goal, 0)}</span></button>
   </div>`;
   if (cp.length) {
     const wk = S.cycle.week;
@@ -304,29 +326,31 @@ function viewHome() {
       <div class="cyc-plans">${cp.map(p => { const ok = S.cycle.done.includes(p.id); return `<span class="${ok ? 'ok' : ''}">${ok ? '✓ ' : ''}${esc(p.name)}</span>`; }).join('')}</div>
     </div>`;
   }
-  h += `<div class="tiles">
-    <div class="tile"><span>Diese Woche</span><b>${inWeek}</b><span>Trainings</span></div>
-    <div class="tile"><span>Diesen Monat</span><b>${sess.filter(s => s.date >= ms).length}</b><span>Trainings</span></div>
-    <div class="tile"><span>Gewicht</span><b>${w ? fmt(w.kg) : '–'}</b><span>${w ? 'kg' : 'noch leer'}</span></div>
-  </div>`;
-  h += stepsCard();
+  h += freeCard();
   const others = S.plans.filter(p => p !== next);
   if (others.length) {
-    h += `<h2>${others.length > 1 ? 'Andere Einheiten' : 'Anderer Plan'}</h2>`;
-    others.forEach(p => h += `<button class="card row-link" data-action="start" data-id="${p.id}">
-      <div><h3>${esc(p.name)}</h3><div class="muted small">${p.exercises.length} Übungen</div></div><span class="chev">Starten ›</span></button>`);
+    h += `<h2>${others.length > 1 ? 'Weitere Einheiten' : 'Anderer Plan'}</h2><div class="list">${others.map(p => `<button class="row-link" data-action="start" data-id="${p.id}">
+      <span class="row-ico">${ico('dumbbell')}</span><div><h3>${esc(p.name)}</h3><div class="muted small">${p.exercises.length} Übungen</div></div><span class="chev">${ico('chev')}</span></button>`).join('')}</div>`;
   }
-  h += `<h2>Letzte 4 Wochen</h2>${calendar(sess)}`;
+  h += stepsCard();
   h += `<h2>Letzte Trainings</h2>`;
-  if (!sess.length) h += `<div class="card muted">Noch keine Trainings gespeichert. Starte oben dein erstes!</div>`;
-  sess.slice(0, 8).forEach(s => h += sessionRow(s));
+  h += sess.length ? `<div class="list">${sess.slice(0, 5).map(sessionRow).join('')}</div>` : `<div class="card muted">Noch keine Trainings gespeichert. Starte oben dein erstes!</div>`;
   return h;
 }
 
+// Laufende Woche: an welchen Tagen wurde trainiert?
+function weekCard(sess) {
+  const days = new Set(sess.map(s => s.date)), mon = mondayOf(new Date()), today = isoDate(new Date());
+  const wk = Array.from({ length: 7 }, (_, i) => isoDate(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+  const n = sess.filter(s => s.date >= wk[0]).length;
+  return `<div class="card"><div class="cyc-head"><b>Diese Woche</b><span class="muted small">${n} ${n === 1 ? 'Training' : 'Trainings'}</span></div>
+    <div class="week">${wk.map(d => `<div class="${days.has(d) ? 'on' : ''}${d === today ? ' today' : ''}"><span>${WD[parseISO(d).getDay()]}</span><i>${days.has(d) ? '✓' : parseISO(d).getDate()}</i></div>`).join('')}</div></div>`;
+}
+
 function sessionRow(s) {
-  return `<button class="card row-link" data-action="open-session" data-id="${s.id}">
-    <div><h3>${esc(s.planName)}</h3><div class="muted small">${fmtDate(s.date)} · ${sessMeta(s)}</div></div>
-    <span class="chev">›</span></button>`;
+  return `<button class="row-link" data-action="open-session" data-id="${s.id}">
+    <span class="row-ico">${ico(!s.free ? 'dumbbell' : s.free.type === 'sport' ? 'run' : s.free.type === 'sets' ? 'bar' : 'timer')}</span><div><h3>${esc(s.planName)}</h3><div class="muted small">${fmtDate(s.date)} · ${sessMeta(s)}</div></div>
+    <span class="chev">${ico('chev')}</span></button>`;
 }
 
 function calendar(sess) {
@@ -514,7 +538,7 @@ function finishWorkout() {
       <div class="tile"><span>Sätze</span><b>${sessSets(sess)}</b><span>erledigt</span></div>
       <div class="tile"><span>Volumen</span><b>${fmt(sessVol(sess) / 1000, 1)}</b><span>Tonnen</span></div>
     </div>
-    ${prs.length ? `<h2>Neue Rekorde 🏆</h2>${prs.map(p => `<div class="pr">${esc(p.name)} · <b>${fmtSet(p.best)}</b></div>`).join('')}` : ''}
+    ${prs.length ? `<h2>Neue Rekorde</h2>${prs.map(p => `<div class="pr">${ico('trophy')} ${esc(p.name)} · <b>${fmtSet(p.best)}</b></div>`).join('')}` : ''}
     <button class="btn primary block mt" data-action="close-modal">Fertig</button>`);
 }
 
@@ -642,13 +666,13 @@ function viewStats() {
   let h = `<h1>Statistik</h1><div class="tiles">
     <div class="tile"><span>Gesamt</span><b>${S.sessions.length}</b><span>Trainings</span></div>
     <div class="tile"><span>Diesen Monat</span><b>${month.length}</b><span>Trainings</span></div>
-    <div class="tile"><span>Volumen Monat</span><b>${fmt(month.reduce((v, s) => v + sessVol(s), 0) / 1000, 1)}</b><span>Tonnen</span></div>
-  </div>`;
+    <div class="tile"><span>Volumen</span><b>${fmt(month.reduce((v, s) => v + sessVol(s), 0) / 1000, 1)}</b><span>t im Monat</span></div>
+  </div><h2>Letzte 4 Wochen</h2><div class="card">${calendar(S.sessions)}</div>`;
   const names = exercisesWithHistory();
   if (!names.length) return h + `<div class="card muted">Noch keine Daten. Nach deinem ersten Training siehst du hier deinen Fortschritt pro Übung.</div>`;
   if (!ui.statEx || !names.some(n => exKey(n.name) === exKey(ui.statEx))) ui.statEx = names[0].name;
 
-  h += `<h2>Übung</h2><div class="chips">${names.map(n =>
+  h += `<h2>Fortschritt pro Übung</h2><div class="chips">${names.map(n =>
     `<button class="chip${exKey(n.name) === exKey(ui.statEx) ? ' on' : ''}" data-action="stat-ex" data-name="${esc(n.name)}">${esc(n.name)}</button>`).join('')}</div>`;
 
   const hist = exerciseHistory(ui.statEx);
@@ -666,16 +690,13 @@ function viewStats() {
   const best = hist.reduce((b, x) => !b || x[rank] > b[rank] ? x : b, null);
   const cmp = compareSinceMonthStart(hist, metric);
   h += `<div class="tiles two">
-    <div class="tile"><span>Bester Satz 🏆</span><b>${fmtSet(best.best)}</b><span>${fmtDate(best.s.date, false)}</span></div>
+    <div class="tile"><span>Bester Satz</span><b>${fmtSet(best.best)}</b><span>${fmtDate(best.s.date, false)}</span></div>
     <div class="tile"><span>Seit Monatsanfang</span><b class="${cmp.cls}">${cmp.text}</b><span>${cmp.detail}</span></div>
   </div>`;
 
-  h += `<h2>Verlauf ${esc(ui.statEx)}</h2>`;
-  [...hist].reverse().slice(0, 20).forEach(x => {
-    h += `<button class="card row-link" data-action="open-session" data-id="${x.s.id}"><div>
-      <div class="hist-head"><b>${fmtDate(x.s.date)}</b></div>
-      <div class="muted small">${x.s.free ? `${esc(x.s.planName)}: ${x.sets.length} × ${fmtSet(x.sets[0])}` : x.sets.map(fmtSet).join(' · ')}</div></div><span class="chev">›</span></button>`;
-  });
+  h += `<h2>Verlauf ${esc(ui.statEx)}</h2><div class="list">${[...hist].reverse().slice(0, 20).map(x => `<button class="row-link" data-action="open-session" data-id="${x.s.id}"><div>
+      <h3>${fmtDate(x.s.date)}</h3>
+      <div class="muted small">${x.s.free ? `${esc(x.s.planName)}: ${x.sets.length} × ${fmtSet(x.sets[0])}` : x.sets.map(fmtSet).join(' · ')}</div></div><span class="chev">${ico('chev')}</span></button>`).join('')}</div>`;
   return h;
 }
 
@@ -702,38 +723,29 @@ function deltaBody(k, d) {
   return `<span class="${cls}">${sign}${fmt(Math.abs(d), def.d)}${def.u === '%' ? ' %-Pkt.' : def.u ? ' ' + def.u : ''}</span>`;
 }
 
+const bodyExtra = Object.entries(BODY).filter(([k]) => k !== 'kg');
+function weightSheet() {
+  const W = weightsAsc(), last = W.at(-1), today = isoDate(new Date());
+  const comp = [...W].reverse().find(w => bodyExtra.some(([k]) => w[k] != null));
+  openModal(`<h2 style="margin-top:0">Messung eintragen</h2>
+    <label class="lbl">Gewicht<span class="in-unit big"><input id="w-kg" inputmode="decimal" placeholder="${last ? fmt(last.kg) : 'z. B. 80,5'}"><em>kg</em></span></label>
+    <label class="lbl">Datum<input id="w-date" type="date" value="${today}" max="${today}"></label>
+    <details class="body-more"${ui.bodyOpen ?? comp ? ' open' : ''}><summary>Werte der Körperanalyse-Waage</summary>
+      <div class="body-grid">${bodyExtra.map(([k, def]) => `<label>${def.l}<span class="in-unit"><input id="w-${k}" inputmode="decimal" placeholder="${comp?.[k] != null ? fmt(comp[k], def.d) : '–'}"><em>${def.u}</em></span></label>`).join('')}</div>
+      <p class="explain">Alle Felder sind freiwillig. Miss am besten immer gleich: morgens, nüchtern und barfuß.</p>
+    </details>
+    <button class="btn primary block mt" data-action="add-weight">Speichern</button>
+    <button class="btn ghost block mt8" data-action="close-modal">Abbrechen</button>`);
+}
+
 function viewWeight() {
   const W = weightsAsc();
-  const today = isoDate(new Date());
-  const last = W.at(-1);
-  const lastComp = [...W].reverse().find(w => w.fat != null || w.muscle != null);
-  const extra = Object.entries(BODY).filter(([k]) => k !== 'kg');
-  let h = `<h1>Körper</h1>
-    <div class="card"><div class="w-form">
-      <input id="w-kg" inputmode="decimal" placeholder="${last ? fmt(last.kg) : 'z. B. 80,5'}" aria-label="Gewicht in kg">
-      <span class="unit">kg</span>
-      <input id="w-date" type="date" value="${today}" max="${today}" aria-label="Datum">
-    </div>
-    <details class="body-more"${ui.bodyOpen ?? lastComp ? ' open' : ''}><summary>Werte der Körperanalyse-Waage <span class="muted">(optional)</span></summary>
-      <div class="body-grid">${extra.map(([k, def]) => `<label>${def.l}<span class="in-unit"><input id="w-${k}" inputmode="decimal" placeholder="${lastComp?.[k] != null ? fmt(lastComp[k], def.d) : '–'}"><em>${def.u}</em></span></label>`).join('')}</div>
-      <p class="explain">Trag ein, was deine Waage anzeigt – leere Felder bleiben einfach leer. Am besten immer gleich messen: morgens, nüchtern, nach dem Toilettengang, barfuß. Die Werte einer Waage sind Schätzungen; der Trend über Wochen zählt mehr als der einzelne Wert.</p>
-    </details>
-    <button class="btn primary block mt8" data-action="add-weight">Eintragen</button></div>`;
-  if (!W.length) return h + `<div class="card muted">Trag dein Gewicht regelmäßig ein, am besten morgens nüchtern – dann siehst du hier deinen Verlauf.</div>`;
+  let h = `<div class="head-row page-head"><h1>Körper</h1><button class="btn primary sm" data-action="weight-open">${ico('plus')} Messung</button></div>`;
+  if (!W.length) return h + `<div class="card"><h3>Noch keine Messung</h3><p class="muted small" style="margin:6px 0 0">Trag dein Gewicht regelmäßig ein, am besten morgens nüchtern. Dann siehst du hier deinen Verlauf.</p></div>`;
 
-  // Kacheln: Gewicht immer, dazu Körperwerte, sobald es welche gibt
   const keys = ['kg', ...['fat', 'muscle', 'fatkg', 'lbm', 'water', 'visc', 'bone'].filter(k => W.some(w => bodyVal(w, k) != null))];
   const series = k => W.filter(w => bodyVal(w, k) != null);
   const ms = monthStartISO();
-  h += `<div class="tiles body-tiles">${keys.map(k => {
-    const ser = series(k), cur = ser.at(-1), first = ser[0];
-    const mBase = ser.filter(w => w.date < ms).at(-1) || ser.find(w => w.date >= ms);
-    const def = bodyDef(k);
-    return `<button class="tile${(ui.bodyKey || 'kg') === k ? ' on' : ''}" data-action="body-key" data-k="${k}">
-      <span>${def.l}</span><b>${fmt(bodyVal(cur, k), def.d)}<small>${def.u === '%' ? ' %' : def.u ? ' ' + def.u : ''}</small></b>
-      <span class="small">${ser.length > 1 ? deltaBody(k, bodyVal(cur, k) - bodyVal(first, k)) + ' seit Start' : fmtDate(cur.date, false).slice(0, 6)}</span>
-      ${k === 'kg' && mBase && mBase !== cur ? `<span class="small muted">Monat: ${deltaKg(cur.kg - mBase.kg)}</span>` : ''}</button>`;
-  }).join('')}</div>`;
 
   // Diagramm für den gewählten Wert
   const key = keys.includes(ui.bodyKey) ? ui.bodyKey : 'kg', def = bodyDef(key);
@@ -756,35 +768,47 @@ function viewWeight() {
     visc: 'Bauchfett um die Organe. Werte bis etwa 12 gelten als gesund.',
     bone: 'Ändert sich kaum – kleine Schwankungen sind Messungenauigkeit.',
   };
-  h += `<div class="card"><div class="eyebrow" style="margin-bottom:8px">${def.l} – Verlauf</div><div class="seg">${ranges.map(([d, l]) =>
+  const cur = ser.at(-1), curV = bodyVal(cur, key);
+  const mBase = ser.filter(w => w.date < ms).at(-1) || ser.find(w => w.date >= ms);
+  h += `<div class="card"><div class="bd-head"><div><span class="muted small">${def.l} · ${fmtDate(cur.date)}</span>
+      <div class="bd-num">${fmt(curV, def.d)}<small>${def.u}</small></div></div>
+      ${ser.length > 1 ? `<div class="bd-delta"><div>${deltaBody(key, curV - bodyVal(ser[0], key))}<small>seit Start</small></div>${mBase && mBase !== cur ? `<div>${deltaBody(key, curV - bodyVal(mBase, key))}<small>diesen Monat</small></div>` : ''}</div>` : ''}</div>
+    <div class="seg">${ranges.map(([d, l]) =>
     `<button class="${ui.wRange === d ? 'on' : ''}" data-action="wrange" data-d="${d}">${l}</button>`).join('')}</div>
     ${lineChart([{ pts, cls: 'line-soft', dots: true }, { pts: avg, cls: 'line-main' }], { empty: 'Keine Einträge in diesem Zeitraum', label: def.l + '-Verlauf' })}
     <div class="legend"><span><i></i>7-Tage-Schnitt</span><span><i class="soft"></i>Messwerte</span></div>
     <p class="explain">${notes[key]}</p></div>`;
+
+  if (keys.length > 1) h += `<h2>Alle Werte</h2><div class="list">${keys.map(k => {
+    const s = series(k), v = bodyVal(s.at(-1), k);
+    return `<button class="row-link${k === key ? ' on' : ''}" data-action="body-key" data-k="${k}"><div><h3>${bodyDef(k).l}</h3></div>
+      <span class="bd-row">${s.length > 1 ? `<small>${deltaBody(k, v - bodyVal(s[0], k))}</small>` : ''}<b>${fmtBody(k, v)}</b></span></button>`;
+  }).join('')}</div>`;
 
   // Bilanz: Wie setzt sich die Veränderung zusammen?
   const comp = W.filter(w => w.fat != null);
   if (comp.length > 1) {
     const f0 = comp[0], f1 = comp.at(-1);
     const dKg = f1.kg - f0.kg, dFat = bodyVal(f1, 'fatkg') - bodyVal(f0, 'fatkg'), dLbm = dKg - dFat;
-    h += `<div class="card"><div class="eyebrow" style="margin-bottom:6px">Seit ${fmtDate(f0.date, false).slice(0, 6)}</div>
+    h += `<div class="card"><div class="cyc-head" style="margin-bottom:10px"><b>Bilanz</b><span class="muted small">seit ${fmtDate(f0.date, false).slice(0, 6)}</span></div>
       <div class="comp"><div><b>${deltaKg(dKg)}</b><span>Gewicht</span></div><div>${deltaBody('lbm', dLbm)}<span>Magermasse</span></div><div>${deltaBody('fatkg', dFat)}<span>Fett</span></div></div>
       <p class="explain">${dKg > 0.5 ? (dLbm >= dFat ? 'Der größere Teil deiner Zunahme ist Magermasse – so soll Aufbau aussehen.' : 'Ein großer Teil der Zunahme ist Fett. Wenn das so bleibt, den Kalorienüberschuss etwas senken.') : dKg < -0.5 ? (dFat <= dLbm ? 'Du verlierst vor allem Fett – gut so.' : 'Du verlierst auch Magermasse: genug Eiweiß essen und schwer trainieren.') : 'Dein Gewicht ist stabil.'}</p></div>`;
   }
 
-  h += `<h2>Einträge</h2><div class="card">${[...W].reverse().map(w => {
-    const more = extra.filter(([k]) => w[k] != null).map(([k]) => `${({ fat: 'Fett', muscle: 'Muskeln', water: 'Wasser', visc: 'Viszeral', bone: 'Knochen' })[k]} ${fmtBody(k, w[k])}`).join(' · ');
+  h += `<h2>Einträge</h2><div class="card">${[...W].reverse().slice(0, ui.wAll ? undefined : 7).map(w => {
+    const more = bodyExtra.filter(([k]) => w[k] != null).map(([k]) => `${({ fat: 'Fett', muscle: 'Muskeln', water: 'Wasser', visc: 'Viszeral', bone: 'Knochen' })[k]} ${fmtBody(k, w[k])}`).join(' · ');
     return `<div class="w-row"><span>${fmtDate(w.date)}${more ? `<small class="muted w-more">${more}</small>` : ''}</span><b>${fmt(w.kg)} kg</b>
-      <button class="icon-btn" data-action="del-weight" data-date="${w.date}" aria-label="Eintrag löschen">✕</button></div>`; }).join('')}</div>`;
+      <button class="icon-btn" data-action="del-weight" data-date="${w.date}" aria-label="Eintrag löschen">✕</button></div>`; }).join('')}
+    ${W.length > 7 && !ui.wAll ? `<button class="btn ghost block mt8" data-action="w-all">Alle ${W.length} Einträge zeigen</button>` : ''}</div>`;
   return h;
 }
 
 // ---------- Mehr / Einstellungen ----------
 function viewMore() {
   let h = `<h1>Mehr</h1><h2>Trainingspläne</h2>`;
-  S.plans.forEach(p => h += `<button class="card row-link" data-action="edit-plan" data-id="${p.id}">
-    <div><h3>${esc(p.name)}</h3><div class="muted small">${p.exercises.map(e => esc(e.name)).join(', ') || 'keine Übungen'}</div></div>
-    <span class="chev">Bearbeiten ›</span></button>`);
+  if (S.plans.length) h += `<div class="list">${S.plans.map(p => `<button class="row-link" data-action="edit-plan" data-id="${p.id}">
+    <span class="row-ico">${ico('dumbbell')}</span><div><h3>${esc(p.name)}</h3><div class="muted small one-line">${p.exercises.map(e => esc(e.name)).join(', ') || 'keine Übungen'}</div></div>
+    <span class="chev">${ico('chev')}</span></button>`).join('')}</div>`;
   h += `<button class="btn ghost block" data-action="new-plan">+ Neuer Plan</button>`;
 
   if (cyclePlans().length) {
@@ -811,6 +835,8 @@ function viewMore() {
   const rests = [[0, 'Aus'], [60, '1:00'], [90, '1:30'], [120, '2:00'], [180, '3:00']];
   h += `<h2>Pause-Timer nach jedem Satz</h2><div class="seg">${rests.map(([v, l]) =>
     `<button class="${S.settings.rest === v ? 'on' : ''}" data-action="set-rest" data-v="${v}">${l}</button>`).join('')}</div>`;
+
+  h += `<h2>Dein Name</h2><div class="card"><input data-set="name" value="${esc(S.settings.name)}" placeholder="Vorname" autocomplete="off" aria-label="Dein Name"><p class="explain">Steht in der Begrüßung auf der Startseite.</p></div>`;
 
   if (typeof viewSync === 'function') h += viewSync();
   h += `<h2>Sicherung als Datei</h2><div class="card">
@@ -972,7 +998,9 @@ document.addEventListener('click', e => {
     case 'stat-ex': ui.statEx = d.name; render(); break;
     case 'metric': ui.metric = d.m; render(); break;
     case 'wrange': ui.wRange = +d.d; render(); break;
-    case 'body-key': ui.bodyKey = d.k; render(); break;
+    case 'body-key': ui.bodyKey = d.k; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+    case 'weight-open': weightSheet(); break;
+    case 'w-all': ui.wAll = true; render(); break;
     case 'add-weight': {
       const kg = num($('#w-kg').value);
       const date = $('#w-date').value || isoDate(new Date());
@@ -988,7 +1016,7 @@ document.addEventListener('click', e => {
       ui.bodyOpen = !!$('.body-more')?.open;
       S.weights = S.weights.filter(w => w.date !== date);
       S.weights.push(entry);
-      save(); render(); toast('Gewicht gespeichert');
+      save(); closeModal(); render(); toast('Messung gespeichert');
       break;
     }
     case 'del-weight':
@@ -1044,6 +1072,7 @@ document.addEventListener('input', e => {
     if (st) { st[d.field] = t.value; saveSoon(); }
     return;
   }
+  if (d.set === 'name') { S.settings.name = t.value.trim().slice(0, 20); saveSoon(); return; }
   if (d.max != null) {
     const v = num(t.value);
     if (v && v > 0) S.maxes[d.max] = v; else delete S.maxes[d.max];
